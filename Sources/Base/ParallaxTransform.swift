@@ -38,11 +38,12 @@ extension ParallaxTransform {
     ///
     /// Mapping `Double` 3 on [0, 3] to [0, 6] gives `CGFloat` 6 at the same position, 1.
     ///
-    ///     let receiver = ParallaxTransform(
-    ///         interval: try ParallaxInterval<Double>(from: 0, to: 3),
-    ///         parallaxValue: 3)
-    ///     let result = receiver
-    ///         .relate(to: try ParallaxInterval<CGFloat>(from: 0, to: 6))
+    ///     if let bounds = ParallaxInterval<Double>(from: 0, to: 3),
+    ///        let destination = ParallaxInterval<CGFloat>(from: 0, to: 6) {
+    ///         let receiver = ParallaxTransform(interval: bounds, parallaxValue: 3)
+    ///         let result = receiver.relate(to: destination)
+    ///         print(result.parallaxValue())
+    ///     }
     ///
     /// - Parameter newInterval: The destination interval.
     /// - Returns: A transform on `newInterval` with the original position.
@@ -57,11 +58,11 @@ extension ParallaxTransform {
     ///
     /// Clamping 4 on [0, 3] changes the position from 4/3 to 1 and the value from 4 to 3.
     ///
-    ///     let receiver = ParallaxTransform(
-    ///         interval: try ParallaxInterval<Double>(from: 0, to: 3),
-    ///         parallaxValue: 4)
-    ///     let result = receiver
-    ///         .morph(with: .clampToUnitInterval)
+    ///     if let bounds = ParallaxInterval<Double>(from: 0, to: 3) {
+    ///         let receiver = ParallaxTransform(interval: bounds, parallaxValue: 4)
+    ///         let result = receiver.morph(with: .clampToUnitInterval)
+    ///         print(result.parallaxValue())
+    ///     }
     ///
     /// - Parameter curve: The curve to apply to the position.
     /// - Returns: A transform on the original interval with the curve applied.
@@ -76,11 +77,12 @@ extension ParallaxTransform {
     ///
     /// Focusing 1 on [0, 4] onto [2, 4] changes the position from 0.25 to −0.5.
     ///
-    ///     let receiver = ParallaxTransform(
-    ///         interval: try ParallaxInterval<Double>(from: 0, to: 4),
-    ///         parallaxValue: 1)
-    ///     let result = receiver
-    ///         .focus(on: try ParallaxInterval(from: 2, to: 4))
+    ///     if let bounds = ParallaxInterval<Double>(from: 0, to: 4),
+    ///        let focus = ParallaxInterval<Double>(from: 2, to: 4) {
+    ///         let receiver = ParallaxTransform(interval: bounds, parallaxValue: 1)
+    ///         let result = receiver.focus(on: focus)
+    ///         print(result.position)
+    ///     }
     ///
     /// - Parameter subinterval: The interval on which to locate the current value.
     /// - Returns: A transform whose position is relative to `subinterval`.

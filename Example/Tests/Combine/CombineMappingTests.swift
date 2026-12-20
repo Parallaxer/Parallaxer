@@ -18,6 +18,8 @@ private final class DemandProbe: Subscriber {
 }
 
 final class CombineMappingTests: XCTestCase {
+    private enum Fault: Error { case input, bounds }
+
     private func synchronousValues<P: Publisher>(_ stream: P) -> [P.Output] where P.Failure == Never {
         var values = [P.Output]()
         let token = stream.sink { values.append($0) }
@@ -26,9 +28,9 @@ final class CombineMappingTests: XCTestCase {
     }
 
     func testFixedDemand() throws {
-        let unit = try ParallaxInterval<Double>(from: 0, to: 1)
-        let out = try ParallaxInterval<Double>(from: 0, to: 100)
-        let middle = try ParallaxInterval<Double>(from: 0.25, to: 0.75)
+        let unit = ParallaxInterval<Double>.unit
+        let out = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: 100))
+        let middle = try XCTUnwrap(ParallaxInterval<Double>(from: 0.25, to: 0.75))
         let inputs = [0.0, 0.5, 1]
         let root = inputs.publisher.parallax(over: unit)
         XCTAssertEqual(synchronousValues(root.map(\.position)), inputs)
@@ -68,10 +70,9 @@ final class CombineMappingTests: XCTestCase {
     }
 
     func testFixedTypesAndErrors() throws {
-        enum Fault: Error { case broken }
-        let unit = try ParallaxInterval<CGFloat>(from: 0, to: 1)
-        let line = try ParallaxInterval(from: CGPoint.zero, to: CGPoint(x: 4, y: 8))
-        let percent = try ParallaxInterval<Double>(from: 0, to: 100)
+        let unit = ParallaxInterval<CGFloat>.unit
+        let line = try XCTUnwrap(ParallaxInterval(from: CGPoint.zero, to: CGPoint(x: 4, y: 8)))
+        let percent = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: 100))
         let source = PassthroughSubject<CGFloat, Fault>()
         let root = source.parallax(over: unit)
         var values = [Double]()
@@ -81,11 +82,11 @@ final class CombineMappingTests: XCTestCase {
         var points = [CGPoint]()
         var failed = false
         let token = output.sink(receiveCompletion: {
-            if case .failure(.broken) = $0 { failed = true }
+            if case .failure(.input) = $0 { failed = true }
         }, receiveValue: { points.append($0) })
         source.send(0.25)
         source.send(0.5)
-        source.send(completion: .failure(.broken))
+        source.send(completion: .failure(.input))
         XCTAssertEqual(values, [25, 50])
         XCTAssertEqual(points, [CGPoint(x: 1, y: 2), CGPoint(x: 2, y: 4)])
         XCTAssertTrue(failed)
@@ -95,55 +96,57 @@ final class CombineMappingTests: XCTestCase {
 }
 
 extension CombineMappingTests {
-    func testStrictFactory() throws {
-        let end = PassthroughSubject<Double, Never>()
-        let intervals: AnyPublisher<ParallaxInterval<Double>, ParallaxError> =
-            .interval(from: Just(0.0).eraseToAnyPublisher(), to: end.eraseToAnyPublisher())
-        var endpoints = [Double]()
-        var failed = false
-        let token = intervals.sink(receiveCompletion: {
-            if case .failure(.zeroLengthInterval) = $0 { failed = true }
-        }, receiveValue: { endpoints.append($0.to) })
-        [100.0, 0, 200].forEach(end.send)
-        XCTAssertEqual(endpoints, [100])
-        XCTAssertTrue(failed)
-        token.cancel()
+    func testRecoversAfterEqualEndpoints() {
+        let input = PassthroughSubject<Double, Never>()
+        let ends = PassthroughSubject<Double, Never>()
+        let bounds = ends.map { ParallaxInterval(from: 0.0, to: $0) }
+        var values = [Double?]()
+        var inputCancelled = false
+        var boundsCancelled = false
+        let token = input.handleEvents(receiveCancel: { inputCancelled = true })
+            .parallax(whenAvailable: bounds.handleEvents(receiveCancel: { boundsCancelled = true }))
+            .sink { values.append($0?.position) }
+        input.send(20)
+        [100.0, 0, 200].forEach(ends.send)
+        XCTAssertEqual(values, [0.2, nil, 0.1])
 
-        let reversed: AnyPublisher<ParallaxInterval<Double>, ParallaxError> = .interval(from: 10, to: 0)
-        var fixed = [ParallaxInterval<Double>]()
+        ends.send(0)
+        token.cancel()
+        XCTAssertTrue(inputCancelled)
+        XCTAssertTrue(boundsCancelled)
+        ends.send(100)
+        XCTAssertEqual(values, [0.2, nil, 0.1, nil])
+    }
+
+    func testReversedAndChangingBounds() throws {
+        let reversed = try XCTUnwrap(ParallaxInterval<Double>(from: 10, to: 0))
         var finished = false
-        let fixedToken = reversed.sink(receiveCompletion: {
-            if case .finished = $0 { finished = true }
-        }, receiveValue: { fixed.append($0) })
-        XCTAssertEqual(fixed, [try ParallaxInterval(from: 10, to: 0)])
+        let fixed = [10.0, 0].publisher.parallax(over: Just(reversed))
+            .handleEvents(receiveCompletion: { _ in finished = true })
+        XCTAssertEqual(synchronousValues(fixed.map(\.position)), [0, 1])
         XCTAssertTrue(finished)
-        fixedToken.cancel()
 
         let start = PassthroughSubject<Double, Never>()
-        let changing: AnyPublisher<ParallaxInterval<Double>, ParallaxError> =
-            .interval(from: start.eraseToAnyPublisher(), to: end.eraseToAnyPublisher())
-        var observed = [ParallaxInterval<Double>]()
-        let live = changing.sink(receiveCompletion: { _ in XCTFail("Unexpected completion") },
-                                 receiveValue: { observed.append($0) })
+        let end = PassthroughSubject<Double, Never>()
+        let changing = start.combineLatest(end) { ParallaxInterval(from: $0, to: $1) }
+        var positions = [Double?]()
+        let live = Just(12.5).parallax(whenAvailable: changing)
+            .sink { positions.append($0?.position) }
         start.send(10)
-        XCTAssertTrue(observed.isEmpty)
+        XCTAssertTrue(positions.isEmpty)
         end.send(20)
         start.send(15)
         end.send(5)
-        XCTAssertEqual(observed, [
-            try ParallaxInterval(from: 10, to: 20),
-            try ParallaxInterval(from: 15, to: 20),
-            try ParallaxInterval(from: 15, to: 5)
-        ])
+        XCTAssertEqual(positions, [0.25, -0.5, 0.25])
         live.cancel()
     }
 }
 
 extension CombineMappingTests {
     func testSynchronousSettings() throws {
-        let unit = try ParallaxInterval<Double>(from: 0, to: 1)
-        let out = try ParallaxInterval<Double>(from: 0, to: 100)
-        let middle = try ParallaxInterval<Double>(from: 0.25, to: 0.75)
+        let unit = ParallaxInterval<Double>.unit
+        let out = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: 100))
+        let middle = try XCTUnwrap(ParallaxInterval<Double>(from: 0.25, to: 0.75))
         let inputs = [0.0, 0.5, 1]
         let source = inputs.publisher
         let settings = Just(unit).eraseToAnyPublisher()
@@ -158,15 +161,15 @@ extension CombineMappingTests {
         XCTAssertEqual(synchronousValues(focused.map(\.position)), [-0.5, 0.5, 1.5])
         XCTAssertEqual(synchronousValues(focused.parallaxMorph(with: clamp).map(\.position)), inputs)
 
-        let large = try ParallaxInterval<Double>(from: 0, to: 200)
+        let large = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: 200))
         let changing = [0.1, 0.5].publisher.parallax(over: settings)
             .parallaxRelate(to: [out, large].publisher.eraseToAnyPublisher())
         XCTAssertEqual(synchronousValues(changing.parallaxValue()), [20, 100])
     }
 
     func testLiveAndDelayed() throws {
-        let unit = try ParallaxInterval<Double>(from: 0, to: 1)
-        let out = try ParallaxInterval<Double>(from: 0, to: 100)
+        let unit = ParallaxInterval<Double>.unit
+        let out = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: 100))
         let input = PassthroughSubject<Double, Never>()
         let config = PassthroughSubject<ParallaxInterval<Double>, Never>()
         var values = [Double]()
@@ -182,7 +185,7 @@ extension CombineMappingTests {
         input.send(0.5)
         XCTAssertTrue(values.isEmpty)
         config.send(out)
-        config.send(try ParallaxInterval(from: 0, to: 200))
+        config.send(try XCTUnwrap(ParallaxInterval(from: 0, to: 200)))
         XCTAssertEqual(values, [50, 100])
         input.send(0.25)
         observer.cancel()
@@ -202,51 +205,104 @@ extension CombineMappingTests {
         live.cancel()
     }
 
-    func testAvailability() throws {
-        let input = PassthroughSubject<Double, Never>()
-        let ranges = PassthroughSubject<ParallaxInterval<Double>?, Never>()
+    func testAvailability() {
+        let input = PassthroughSubject<Double, Fault>()
+        let ranges = PassthroughSubject<ParallaxInterval<Double>?, Fault>()
         var values = [Double?]()
+        var completion: Subscribers.Completion<Fault>?
         let token = input.parallax(whenAvailable: ranges.eraseToAnyPublisher())
-            .sink { values.append($0?.position) }
-        ranges.send(nil)
-        XCTAssertTrue(values.isEmpty)
+            .sink(receiveCompletion: { completion = $0 }, receiveValue: { values.append($0?.position) })
+        input.send(10)
         input.send(20)
-        ranges.send(try ParallaxInterval(from: 0, to: 100))
-        ranges.send(nil)
+        XCTAssertTrue(values.isEmpty)
+        ranges.send(ParallaxInterval(from: 0, to: 100))
+        ranges.send(ParallaxInterval(from: 0, to: 0))
         input.send(50)
-        ranges.send(try ParallaxInterval(from: 0, to: 200))
-        ranges.send(try ParallaxInterval(from: 50, to: 0))
-        XCTAssertEqual(values, [nil, 0.2, nil, nil, 0.25, 0])
+        input.send(50)
+        ranges.send(ParallaxInterval(from: 0, to: 200))
+        ranges.send(ParallaxInterval(from: 50, to: 0))
+        XCTAssertEqual(values, [0.2, nil, nil, nil, 0.25, 0])
+        XCTAssertNil(completion)
+        ranges.send(completion: .failure(.bounds))
+        XCTAssertEqual(completion, .failure(.bounds))
+        token.cancel()
+    }
+
+    func testCompletedSettings() throws {
+        let replay = [20.0, 50].publisher
+        let interval = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: 100))
+        let valid = replay.parallax(whenAvailable: Just(Optional(interval)))
+        let missing = replay.parallax(whenAvailable: Just(nil))
+        let empty = replay.parallax(whenAvailable: Empty<ParallaxInterval<Double>?, Never>())
+        XCTAssertEqual(synchronousValues(valid.map { $0?.position }), [0.2, 0.5])
+        XCTAssertEqual(synchronousValues(missing.map { $0?.position }), [nil, nil])
+        XCTAssertTrue(synchronousValues(empty).isEmpty)
+    }
+
+    func testOptionalDestinationRecovery() {
+        let input = PassthroughSubject<Double, Never>()
+        let destination = PassthroughSubject<ParallaxInterval<Double>?, Never>()
+        let transforms = input.parallax(whenAvailable: Just(.unit))
+        var values = [Double?]()
+        let token = destination.combineLatest(transforms) { bounds, transform in
+            bounds.flatMap { transform?.relate(to: $0).parallaxValue() }
+        }.sink { values.append($0) }
+        destination.send(ParallaxInterval(from: 0, to: 100))
+        input.send(0.5)
+        destination.send(nil)
+        input.send(0.125)
+        destination.send(ParallaxInterval(from: 0, to: 200))
+        XCTAssertEqual(values, [50, nil, nil, 25])
         token.cancel()
     }
 }
 
 extension CombineMappingTests {
-    func testMixedFailureTypes() {
-        let chain = [0.0, 0.5, 1].publisher
-            .parallax(over: .interval(from: 0, to: 1))
-            .parallaxFocus(on: .interval(from: 0, to: 1))
+    func testMixedFailureTypes() throws {
+        let unit = Just(ParallaxInterval<Double>.unit)
+        let settings = unit.setFailureType(to: Fault.self).eraseToAnyPublisher()
+        let out = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: 100))
+        let chain: AnyPublisher<Double, Fault> = [0.0, 0.5, 1].publisher
+            .parallax(over: settings)
+            .parallaxFocus(on: settings)
             .parallaxMorph(with: Just(.clampToUnitInterval).eraseToAnyPublisher())
-            .parallaxRelate(to: .interval(from: 0.0, to: 100))
+            .parallaxRelate(to: Just(out).setFailureType(to: Fault.self).eraseToAnyPublisher())
             .parallaxValue()
         var output = [Double]()
-        var finished = false
-        let token = chain.sink(receiveCompletion: {
-            if case .finished = $0 { finished = true }
-        }, receiveValue: { output.append($0) })
+        var completion: Subscribers.Completion<Fault>?
+        let token = chain.sink(receiveCompletion: { completion = $0 },
+                               receiveValue: { output.append($0) })
         XCTAssertEqual(output, [0, 50, 100])
-        XCTAssertTrue(finished)
+        XCTAssertEqual(completion, .finished)
         token.cancel()
+    }
 
-        enum Fault: Error { case offline }
+    func testOptionalBoundsFailureWithInfallibleInput() {
         let config = PassthroughSubject<ParallaxInterval<Double>?, Fault>()
-        var failed = false
-        let other = Just(2.0).parallax(whenAvailable: config.eraseToAnyPublisher())
-            .sink(receiveCompletion: {
-                if case .failure(.offline) = $0 { failed = true }
-            }, receiveValue: { _ in XCTFail("No interval yet") })
-        config.send(completion: .failure(.offline))
-        XCTAssertTrue(failed)
-        other.cancel()
+        var completion: Subscribers.Completion<Fault>?
+        let token = Just(2.0).parallax(whenAvailable: config.eraseToAnyPublisher())
+            .sink(receiveCompletion: { completion = $0 },
+                  receiveValue: { _ in XCTFail("No interval yet") })
+        config.send(completion: .failure(.bounds))
+        XCTAssertEqual(completion, .failure(.bounds))
+        token.cancel()
+    }
+
+    func testInputFailureWithInfallibleBoundsDuringGap() {
+        let input = PassthroughSubject<Double, Fault>()
+        let config = PassthroughSubject<ParallaxInterval<Double>?, Never>()
+        var values = [Double?]()
+        var completion: Subscribers.Completion<Fault>?
+        let token = input.parallax(whenAvailable: config)
+            .sink(receiveCompletion: { completion = $0 }, receiveValue: { values.append($0?.position) })
+        config.send(nil)
+        XCTAssertTrue(values.isEmpty)
+        input.send(20)
+        config.send(ParallaxInterval(from: 0, to: 100))
+        config.send(nil)
+        XCTAssertEqual(values, [nil, 0.2, nil])
+        input.send(completion: .failure(.input))
+        XCTAssertEqual(completion, .failure(.input))
+        token.cancel()
     }
 }

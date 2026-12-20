@@ -7,17 +7,14 @@ public struct ParallaxInterval<ValueType: Parallaxable>: Equatable {
     /// The last value contained within the interval.
     public let to: ValueType
 
-    /// Create an interval with distinct endpoints in either order.
+    /// Create an interval in either order, returning `nil` if the endpoints compare equal.
+    /// Check finiteness and any domain-specific constraints before construction.
     ///
     /// - Parameters:
     ///   - from:   The start of the interval.
     ///   - to:     The end of the interval.
-    /// - Throws: `ParallaxError.zeroLengthInterval` when the endpoints are equal.
-    public init(from: ValueType, to: ValueType) throws {
-        guard from != to else {
-            throw ParallaxError.zeroLengthInterval
-        }
-        
+    public init?(from: ValueType, to: ValueType) {
+        guard from != to else { return nil }
         self.from = from
         self.to = to
     }

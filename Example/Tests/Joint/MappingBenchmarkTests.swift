@@ -8,8 +8,8 @@ import XCTest
 
 final class MappingBenchmarkTests: XCTestCase {
     func testMatchingCosts() throws {
-        let input = try ParallaxInterval<CGFloat>(from: 0, to: 1000)
-        let output = try ParallaxInterval<CGFloat>(from: 0, to: -80)
+        let input = try XCTUnwrap(ParallaxInterval<CGFloat>(from: 0, to: 1000))
+        let output = try XCTUnwrap(ParallaxInterval<CGFloat>(from: 0, to: -80))
         func convert(_ x: CGFloat) -> CGFloat {
             ParallaxTransform(interval: input, parallaxValue: x)
                 .morph(with: .clampToUnitInterval).morph(with: .easeInOut)

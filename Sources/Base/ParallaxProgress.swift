@@ -13,8 +13,13 @@ public struct ParallaxProgress: Equatable {
 }
 
 extension ParallaxInterval where ValueType: BinaryFloatingPoint {
+    private init() {
+        from = 0
+        to = 1
+    }
+
     /// The endpoints 0 and 1 are distinct for every floating-point type.
-    public static var unit: Self { try! Self(from: 0, to: 1) }
+    public static var unit: Self { Self() }
 }
 
 extension ParallaxTransform {

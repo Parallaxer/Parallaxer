@@ -24,10 +24,11 @@ extension ObservableType {
     ///
     /// Mapping `Double` 3 on [0, 3] to [0, 6] gives `CGFloat` 6 at the same position, 1.
     ///
-    ///     let receiver = Observable<Double>.just(3)
-    ///         .parallax(over: .interval(from: 0, to: 3))
-    ///     let result = receiver
-    ///         .parallaxRelate(to: ParallaxInterval<CGFloat>.rx.interval(from: 0, to: 6))
+    ///     if let bounds = ParallaxInterval<Double>(from: 0, to: 3),
+    ///        let destination = ParallaxInterval<CGFloat>(from: 0, to: 6) {
+    ///         let receiver = Observable.just(3.0).parallax(over: .just(bounds))
+    ///         _ = receiver.parallaxRelate(to: .just(destination))
+    ///     }
     ///
     /// - Parameter newInterval: The stream of destination intervals.
     /// - Returns: An observable of transforms at the latest position on the latest destination.
@@ -50,10 +51,10 @@ extension ObservableType {
     ///
     /// Clamping 4 on [0, 3] changes the position from 4/3 to 1 and the value from 4 to 3.
     ///
-    ///     let receiver = Observable<Double>.just(4)
-    ///         .parallax(over: .interval(from: 0, to: 3))
-    ///     let result = receiver
-    ///         .parallaxMorph(with: .just(.clampToUnitInterval))
+    ///     if let bounds = ParallaxInterval<Double>(from: 0, to: 3) {
+    ///         let receiver = Observable.just(4.0).parallax(over: .just(bounds))
+    ///         _ = receiver.parallaxMorph(with: .just(.clampToUnitInterval))
+    ///     }
     ///
     /// - Parameter curve: The stream of position curves.
     /// - Returns: An observable of transforms with the latest curve applied.
@@ -78,10 +79,11 @@ extension ObservableType {
     ///
     /// Focusing 1 on [0, 4] onto [2, 4] changes the position from 0.25 to −0.5.
     ///
-    ///     let receiver = Observable<Double>.just(1)
-    ///         .parallax(over: .interval(from: 0, to: 4))
-    ///     let result = receiver
-    ///         .parallaxFocus(on: .interval(from: 2, to: 4))
+    ///     if let bounds = ParallaxInterval<Double>(from: 0, to: 4),
+    ///        let focus = ParallaxInterval<Double>(from: 2, to: 4) {
+    ///         let receiver = Observable.just(1.0).parallax(over: .just(bounds))
+    ///         _ = receiver.parallaxFocus(on: .just(focus))
+    ///     }
     ///
     /// - Parameter subinterval: The stream of intervals in the original units.
     /// - Returns: An observable of transforms with positions recomputed on the latest interval.

@@ -12,7 +12,7 @@ private struct Sample: View {
 final class ParallaxEffectTests: XCTestCase {
     @MainActor
     func testAnimatedInput() throws {
-        let bounds = try ParallaxInterval<Double>(from: 0.25, to: 1)
+        let bounds = try XCTUnwrap(ParallaxInterval<Double>(from: 0.25, to: 1))
         var effect = ParallaxEffect(source: EmptyView(), animatableData: 0) { _, p in
             Sample(reveal: p.window(bounds).morph(with: .clampToUnitInterval).position,
                    pulse: p.morph(with: .oscillate(numberOfTimes: 1)).position)

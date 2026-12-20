@@ -5,21 +5,21 @@ final class ParallaxTransformTests: XCTestCase {
 
     // MARK: Source examples
 
-    func testRelateExample() {
+    func testRelateExample() throws {
         let receiver = ParallaxTransform(
-            interval: try! ParallaxInterval(from: 0, to: 3),
+            interval: try XCTUnwrap(ParallaxInterval(from: 0, to: 3)),
             parallaxValue: 3)
 
         let result = receiver
-            .relate(to: try! ParallaxInterval<CGFloat>(from: 0, to: 6))
+            .relate(to: try XCTUnwrap(ParallaxInterval<CGFloat>(from: 0, to: 6)))
             .parallaxValue()
 
         XCTAssertEqual(result, 6)
     }
 
-    func testMorphExample() {
+    func testMorphExample() throws {
         let receiver = ParallaxTransform(
-            interval: try! ParallaxInterval(from: 0, to: 3),
+            interval: try XCTUnwrap(ParallaxInterval(from: 0, to: 3)),
             parallaxValue: 4)
 
         let result = receiver
@@ -29,13 +29,13 @@ final class ParallaxTransformTests: XCTestCase {
         XCTAssertEqual(result, 3)
     }
 
-    func testFocusExample() {
+    func testFocusExample() throws {
         let receiver = ParallaxTransform(
-            interval: try! ParallaxInterval(from: 0, to: 4),
+            interval: try XCTUnwrap(ParallaxInterval(from: 0, to: 4)),
             parallaxValue: 1)
 
         let result = receiver
-            .focus(on: try! ParallaxInterval(from: 2, to: 4))
+            .focus(on: try XCTUnwrap(ParallaxInterval(from: 2, to: 4)))
             .parallaxValue()
 
         XCTAssertEqual(result, 1)
@@ -58,24 +58,24 @@ extension ParallaxTransformTests {
         XCTAssertNotEqual(Double(related.parallaxValue()), third.position)
         XCTAssertEqual(related.progress.position, third.position)
 
-        let input = try ParallaxInterval<Double>(from: 0, to: 100)
-        let focus = try ParallaxInterval<Double>(from: 20, to: 60)
-        let window = try ParallaxInterval<Double>(from: 0.2, to: 0.6)
+        let input = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: 100))
+        let focus = try XCTUnwrap(ParallaxInterval<Double>(from: 20, to: 60))
+        let window = try XCTUnwrap(ParallaxInterval<Double>(from: 0.2, to: 0.6))
         let source = ParallaxTransform(interval: input, parallaxValue: 30)
         XCTAssertEqual(source.progress.window(window).position,
                        source.focus(on: focus).position, accuracy: 1e-12)
 
-        let a = try ParallaxInterval<Double>(from: 0.2, to: 0.8)
-        let b = try ParallaxInterval<Double>(from: 0.25, to: 0.75)
-        let flat = try ParallaxInterval<Double>(from: 0.35, to: 0.65)
-        let back = try ParallaxInterval<Double>(from: 0.65, to: 0.35)
+        let a = try XCTUnwrap(ParallaxInterval<Double>(from: 0.2, to: 0.8))
+        let b = try XCTUnwrap(ParallaxInterval<Double>(from: 0.25, to: 0.75))
+        let flat = try XCTUnwrap(ParallaxInterval<Double>(from: 0.35, to: 0.65))
+        let back = try XCTUnwrap(ParallaxInterval<Double>(from: 0.65, to: 0.35))
         for i in -200...200 {
             let p = ParallaxProgress(position: Double(i) / 100)
             let local = p.window(a).window(b).position
             XCTAssertEqual(local, p.window(flat).position, accuracy: 1e-12)
             XCTAssertEqual(local, 1 - p.window(back).position, accuracy: 1e-12)
         }
-        XCTAssertThrowsError(try ParallaxInterval<Double>(from: 1, to: 1))
+        XCTAssertNil(ParallaxInterval<Double>(from: 1, to: 1))
     }
 }
 
@@ -92,8 +92,12 @@ private struct ClientValue: Parallaxable {
 }
 
 extension ParallaxTransformTests {
+    func testIntervalUsesClientEquality() {
+        XCTAssertNil(ParallaxInterval(from: ClientValue(x: 11), to: ClientValue(x: 11)))
+    }
+
     func testProgressOutputs() throws {
-        let active = try ParallaxInterval<Double>(from: 0.25, to: 0.75)
+        let active = try XCTUnwrap(ParallaxInterval<Double>(from: 0.25, to: 0.75))
         let samples: [(Double, Double, Double)] = [
             (0, 0, 0), (0.5, -20, 0.5), (1, -40, 1), (1.25, -50, 1)
         ]
@@ -111,7 +115,7 @@ extension ParallaxTransformTests {
         let mid = ParallaxTransform(interval: ParallaxInterval<Double>.unit, parallaxValue: 0.5)
         let beyond = ParallaxTransform(interval: ParallaxInterval<Double>.unit, parallaxValue: 1.25)
         func compare<T: Parallaxable>(_ a: T, _ b: T) throws {
-            let out = try ParallaxInterval(from: a, to: b)
+            let out = try XCTUnwrap(ParallaxInterval(from: a, to: b))
             for transform in [mid, beyond] {
                 XCTAssertEqual(transform.progress.value(from: a, to: b),
                                transform.relate(to: out).parallaxValue())
@@ -125,7 +129,7 @@ extension ParallaxTransformTests {
         let b = CGPoint(x: 60, y: 0)
         try compare(a, b)
         XCTAssertEqual(mid.progress.value(from: a, to: b), CGPoint(x: 35, y: 7.5))
-        let axis = try ParallaxInterval(from: CGPoint.zero, to: CGPoint(x: 100, y: 0))
+        let axis = try XCTUnwrap(ParallaxInterval(from: CGPoint.zero, to: CGPoint(x: 100, y: 0)))
         let t = ParallaxTransform(interval: axis, parallaxValue: CGPoint(x: 50, y: 20))
         XCTAssertEqual(t.parallaxValue(), CGPoint(x: 50, y: 0))
         var calls = 0
