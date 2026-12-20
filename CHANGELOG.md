@@ -17,8 +17,10 @@
 
 ### Bug Fixes
 
+- Fix a rounding error that could wrap a diagonal `CGPoint` endpoint to nearly 1. Point projection now scales very small and large spans before squaring. Interpolation returns the original endpoints at positions 0 and 1.
 - Preserve synchronous inputs when configuration is immediately available.
 - Keep each Visualizer row in sync with one input sample. The cursor hides when space is insufficient, centers at an exact fit and reappears on resize without a new input.
+- Position the Visualizer ruler, cursor and label relative to the visible bounds. Programmatic views return `nil` when asked to decode an archive.
 
 # 4.0.0
 
