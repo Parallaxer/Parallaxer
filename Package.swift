@@ -1,3 +1,28 @@
+// swift-tools-version: 5.9
 import PackageDescription
 
-let package = Package(name: "Parallaxer")
+let package = Package(
+    name: "Parallaxer",
+    platforms: [.macOS(.v10_15), .iOS(.v13)],
+    products: [
+        .library(name: "Parallaxer", targets: ["Parallaxer"]),
+        .library(name: "ParallaxerRxSwift", targets: ["ParallaxerRxSwift"])
+    ],
+    dependencies: [
+        .package(url: "https://github.com/ReactiveX/RxSwift.git", from: "6.9.0")
+    ],
+    targets: [
+        .target(name: "Parallaxer", path: "Sources/Base"),
+        .target(name: "ParallaxerRxSwift", dependencies: [
+            "Parallaxer", .product(name: "RxSwift", package: "RxSwift")
+        ], path: "Sources/RxSwift"),
+        .testTarget(name: "BaseTests", dependencies: ["Parallaxer"],
+                    path: "Example/Tests/Base"),
+        .testTarget(name: "RxAdapterTests", dependencies: [
+            "Parallaxer", "ParallaxerRxSwift",
+            .product(name: "RxSwift", package: "RxSwift"),
+            .product(name: "RxBlocking", package: "RxSwift")
+        ], path: "Example/Tests/Rx")
+    ],
+    swiftLanguageVersions: [.v5]
+)

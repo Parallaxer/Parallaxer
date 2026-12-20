@@ -1,6 +1,4 @@
 import Parallaxer
-import RxBlocking
-import RxSwift
 import XCTest
 
 final class ParallaxTransformTests: XCTestCase {

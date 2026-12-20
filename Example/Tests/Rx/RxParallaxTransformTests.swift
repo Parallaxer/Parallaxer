@@ -1,3 +1,6 @@
+#if SWIFT_PACKAGE
+import ParallaxerRxSwift
+#endif
 import Parallaxer
 import RxBlocking
 import RxSwift
