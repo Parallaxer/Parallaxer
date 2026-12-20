@@ -1,9 +1,49 @@
+@testable import Example
 import Parallaxer
 import RxSwift
 import UIKit
 import XCTest
 
 final class VisualizerTests: XCTestCase {
+    @MainActor
+    func testMainStoryboardShowsLiveTransforms() throws {
+        let storyboard = UIStoryboard(name: "Main", bundle: .main)
+        let controller = try XCTUnwrap(storyboard.instantiateInitialViewController() as? ViewController)
+        let view = try XCTUnwrap(controller.view)
+        view.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
+        view.layoutIfNeeded()
+        let demo = try XCTUnwrap(view.subviews.compactMap { $0 as? InteractiveParallaxView }.first)
+        let stack = try XCTUnwrap(demo.visualizer.subviews.compactMap { $0 as? UIStackView }.first)
+        let rows = stack.arrangedSubviews.compactMap {
+            ($0 as? UIStackView)?.arrangedSubviews.last as? ParallaxTransformView
+        }
+        XCTAssertEqual(rows.count, 5)
+        XCTAssertTrue(rows.allSatisfy { !$0.cursorView.isHidden })
+        // The initial Float position is just below 0.35 and should display as 35%.
+        XCTAssertEqual(rows.map { $0.cursorLabel.text }, [
+            "35 (35%)", "2 (35%)", "2 (20%)", "2 (20%)", "9.045 (90.45%)"
+        ])
+
+        demo.slider.value = 50
+        demo.slider.sendActions(for: .valueChanged)
+        view.layoutIfNeeded()
+        XCTAssertEqual(rows.map { $0.cursorLabel.text }, [
+            "50 (50%)", "5 (50%)", "5 (50%)", "5 (50%)", "10 (100%)"
+        ])
+
+        view.frame = CGRect(x: 0, y: 0, width: 667, height: 375)
+        view.layoutIfNeeded()
+        XCTAssertGreaterThan(demo.visualizer.contentSize.height, demo.visualizer.bounds.height)
+        XCTAssertGreaterThan(demo.visualizer.bounds.height, 0)
+
+        demo.slider.value = 0
+        demo.slider.sendActions(for: .valueChanged)
+        view.layoutIfNeeded()
+        XCTAssertEqual(rows.map { $0.cursorLabel.text }, [
+            "0 (0%)", "-5 (0%)", "-5 (-50%)", "0 (0%)", "0 (0%)"
+        ])
+    }
+
     @MainActor
     func testCursorRecoversOnLayoutUsingLatestInput() {
         let row = ParallaxTransformView()
@@ -79,7 +119,7 @@ final class VisualizerTests: XCTestCase {
             .subscribe()
             .disposed(by: view.disposeBag)
         view.layoutIfNeeded()
-        let stack = try XCTUnwrap(view.subviews.first as? UIStackView)
+        let stack = try XCTUnwrap(view.subviews.compactMap { $0 as? UIStackView }.first)
         let group = try XCTUnwrap(stack.arrangedSubviews.last as? UIStackView)
         let row = try XCTUnwrap(group.arrangedSubviews.last as? ParallaxTransformView)
         XCTAssertEqual(row.cursorLabel.text, "\(CGPoint(x: 1, y: 2)) (25%)")

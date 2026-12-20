@@ -24,6 +24,18 @@ use_frameworks!
 pod 'Parallaxer', :path => '../Parallaxer'
 ```
 
+## Run the iOS demo
+
+With Xcode and CocoaPods installed, run these commands from the repository root.
+
+```sh
+cd Example
+pod install
+open Example.xcworkspace
+```
+
+Choose the **Example** scheme and an iOS 15 or later simulator, then press **⌘R**. Drag the slider to follow one input through normalization, remapping, focus, clamping and oscillation. At 50, the focused value is 5 and the oscillating value is 10. The [Visualizer playground](Example/Playgrounds/Visualizer.playground/) includes the same interactive example and a fixed input.
+
 ## Overview
 
 A `ParallaxTransform` combines a `ParallaxInterval` with a position. Position 0 marks the start and 1 marks the end. Positions outside that range extrapolate. For example, on a 12-mile journey, mile 6 gives position 0.5 and mile 15 gives 1.25.

@@ -382,6 +382,9 @@
 			files = (
 				8466486D226D2C8900214770 /* ViewController.swift in Sources */,
 				8466486B226D2C8900214770 /* AppDelegate.swift in Sources */,
+				4AAA1C6E65BB40F7A74B5B6E /* InteractiveParallaxView.swift in Sources */,
+				8D1DA511763442CD9ADAFC3A /* ObservableType+ParallaxView.swift in Sources */,
+				DE34076C46C24531BE322BCE /* ParallaxView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -393,9 +396,6 @@
 				8482B2EF234710A900592858 /* ParallaxTransformTests.swift in Sources */,
 				8466489E226D2D0400214770 /* ParallaxIntervalTests.swift in Sources */,
 				846648A1226D2D0400214770 /* ParallaxCurveTests.swift in Sources */,
-				4AAA1C6E65BB40F7A74B5B6E /* InteractiveParallaxView.swift in Sources */,
-				8D1DA511763442CD9ADAFC3A /* ObservableType+ParallaxView.swift in Sources */,
-				DE34076C46C24531BE322BCE /* ParallaxView.swift in Sources */,
 				7299B34BD2D245669F31E865 /* VisualizerTests.swift in Sources */,
 				84A8284122AF0B610094E40F /* RxParallaxTransformTests.swift in Sources */,
 			);
@@ -482,7 +482,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -537,7 +537,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;

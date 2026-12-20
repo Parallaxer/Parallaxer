@@ -2,6 +2,12 @@ import Parallaxer
 import RxSwift
 import UIKit
 
+// Keep floating-point noise out of the readouts without rounding the progress used for layout.
+func displayValue(_ value: Any) -> String {
+    guard let number = value as? NSNumber else { return String(describing: value) }
+    return String(format: "%.4g", number.doubleValue)
+}
+
 /// Each operation adds a row to the same chain. Subscribe once at the end.
 ///
 ///     @MainActor
@@ -12,7 +18,7 @@ import UIKit
 ///             .subscribe()
 ///             .disposed(by: view.disposeBag)
 ///     }
-public final class ParallaxView: UIView {
+public final class ParallaxView: UIScrollView {
     public let disposeBag = DisposeBag()
     private let stackView = UIStackView()
 
@@ -20,13 +26,15 @@ public final class ParallaxView: UIView {
         super.init(frame: frame)
         backgroundColor = UIColor(red: 29/255, green: 33/255, blue: 38/255, alpha: 1)
         stackView.axis = .vertical
-        stackView.spacing = 20
+        stackView.spacing = 24
         stackView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stackView)
         NSLayoutConstraint.activate([
-            stackView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            stackView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            stackView.topAnchor.constraint(equalTo: topAnchor)
+            stackView.leadingAnchor.constraint(equalTo: contentLayoutGuide.leadingAnchor),
+            stackView.trailingAnchor.constraint(equalTo: contentLayoutGuide.trailingAnchor),
+            stackView.topAnchor.constraint(equalTo: contentLayoutGuide.topAnchor),
+            stackView.bottomAnchor.constraint(equalTo: contentLayoutGuide.bottomAnchor),
+            stackView.widthAnchor.constraint(equalTo: frameLayoutGuide.widthAnchor)
         ])
     }
 
@@ -38,9 +46,9 @@ public final class ParallaxView: UIView {
     func addRow(title: String) -> ParallaxTransformView {
         let label = UILabel()
         label.text = title
-        label.textColor = UIColor(red: 127/255, green: 128/255, blue: 129/255, alpha: 1)
+        label.textColor = .white
         label.numberOfLines = 3
-        label.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
+        label.font = .monospacedDigitSystemFont(ofSize: 16, weight: .semibold)
 
         let row = ParallaxTransformView()
         let group = UIStackView(arrangedSubviews: [label, row])
@@ -73,16 +81,15 @@ final class ParallaxTransformView: UIView {
             if let scalar = value as? any FloatingPoint, !scalar.isFinite { return nil }
             if let point = value as? CGPoint, !point.x.isFinite || !point.y.isFinite { return nil }
 
-            let percentText = Int(exactly: percentage.rounded(.towardZero)).map(String.init) ?? String(percentage)
             progress = transform.progress
-            text = "\(value) (\(percentText)%)"
+            text = "\(displayValue(value)) (\(displayValue(percentage))%)"
         }
     }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         ruler.backgroundColor = UIColor(red: 104/255, green: 106/255, blue: 108/255, alpha: 1)
-        cursorLabel.font = .monospacedDigitSystemFont(ofSize: 10, weight: .light)
+        cursorLabel.font = .monospacedDigitSystemFont(ofSize: 14, weight: .medium)
         cursorView.isHidden = true
         cursorLabel.isHidden = true
         addSubview(ruler)
