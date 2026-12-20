@@ -200,3 +200,62 @@ extension RxParallaxTransformTests {
         XCTAssertEqual(try percentage.toBlocking().toArray(), expectedOutput)
     }
 }
+
+extension RxParallaxTransformTests {
+    func testImmediateConfiguration() throws {
+        let replay = ReplaySubject<Double>.create(bufferSize: 3)
+        [0.0, 0.5, 1].forEach(replay.onNext)
+        let root = replay.parallax(over: .interval(from: 0, to: 1))
+        var outputs = [[Double]](repeating: [], count: 4)
+        let streams: [Observable<Double>] = [
+            root.parallaxValue(),
+            root.parallaxRelate(to: .interval(from: 0.0, to: 100)).parallaxValue(),
+            root.parallaxMorph(with: .just(.clampToUnitInterval)).parallaxValue(),
+            root.parallaxFocus(on: .interval(from: 0, to: 1)).parallaxValue()
+        ]
+        let tokens = streams.enumerated().map { i, stream in
+            stream.subscribe(onNext: { outputs[i].append($0) })
+        }
+        defer { tokens.forEach { $0.dispose() } }
+        replay.onNext(0.25)
+        let expected = [0.0, 0.5, 1, 0.25]
+        XCTAssertEqual(outputs, [expected, [0, 50, 100, 25], expected, expected])
+
+        let cold = Observable<Double>.create { observer in
+            [0.0, 0.5, 1].forEach(observer.onNext)
+            observer.onCompleted()
+            return Disposables.create()
+        }
+        let chain = cold.parallax(over: .interval(from: 0, to: 1))
+            .parallaxFocus(on: .interval(from: 0, to: 1))
+            .parallaxMorph(with: .just(.clampToUnitInterval))
+            .parallaxRelate(to: .interval(from: 0.0, to: 100)).parallaxValue()
+        XCTAssertEqual(try chain.toBlocking(timeout: 1).toArray(), [0, 50, 100])
+    }
+
+    func testChangingDestination() throws {
+        let a = try ParallaxInterval<Double>(from: 0, to: 100)
+        let b = try ParallaxInterval<Double>(from: 0, to: 200)
+        let source = ReplaySubject<Double>.create(bufferSize: 2)
+        let config = ReplaySubject<ParallaxInterval<Double>>.create(bufferSize: 2)
+        let mapped = source.parallax(over: .interval(from: 0, to: 1))
+            .parallaxRelate(to: config.asObservable()).parallaxValue()
+        var values = [Double]()
+        let first = mapped.subscribe(onNext: { values.append($0) })
+        source.onNext(0.1)
+        source.onNext(0.5)
+        XCTAssertTrue(values.isEmpty)
+        config.onNext(a)
+        config.onNext(b)
+        XCTAssertEqual(values, [50, 100])
+        first.dispose()
+        values.removeAll()
+        let second = mapped.subscribe(onNext: { values.append($0) })
+        XCTAssertEqual(values, [20, 100])
+        config.onCompleted()
+        source.onNext(0.25)
+        second.dispose()
+        source.onNext(0.9)
+        XCTAssertEqual(values, [20, 100, 50])
+    }
+}

@@ -24,6 +24,9 @@ extension ObservableType {
     /// Transform the receiver such that the resulting value is proportional to the given `newInterval`, and
     /// is of type `ResultValueType`.
     ///
+    /// Subscribes to `newInterval` first. Once both streams have emitted, each interval or transform
+    /// produces a result using the latest value from the other stream.
+    ///
     /// # Resulting transform characteristics:
     ///   - The interval is the given `newInterval`.
     ///   - The receiver's position is preserved.
@@ -54,13 +57,16 @@ extension ObservableType {
         where Element == ParallaxTransform<ValueType>
     {
         return Observable
-            .combineLatest(self, newInterval)
-            .map { transform, newInterval in
+            .combineLatest(newInterval, self)
+            .map { newInterval, transform in
                 return transform.relate(to: newInterval)
             }
     }
 
     /// Transform the receiver such that the resulting position respects the given `curve` function.
+    ///
+    /// Subscribes to `curve` first. Once both streams have emitted, each curve or transform
+    /// produces a result using the latest value from the other stream.
     ///
     /// # Resulting transform characteristics:
     ///   - The receiver's interval is preserved.
@@ -92,14 +98,17 @@ extension ObservableType {
         where Element == ParallaxTransform<ValueType>
     {
         return Observable
-            .combineLatest(self, curve)
-            .map { transform, curve in
+            .combineLatest(curve, self)
+            .map { curve, transform in
                 return transform.morph(with: curve)
             }
     }
 
     /// Transform the receiver such that the resulting position reflects progress over a portion of the
     /// receiver's interval, given by `subinterval`.
+    ///
+    /// Subscribes to `subinterval` first. Once both streams have emitted, each subinterval or transform
+    /// produces a result using the latest value from the other stream.
     ///
     /// # Resulting transform characteristics:
     ///   - The interval is `subinterval`.
@@ -130,8 +139,8 @@ extension ObservableType {
         where Element == ParallaxTransform<ValueType>
     {
         return Observable
-            .combineLatest(self, subinterval)
-            .map { transform, subinterval in
+            .combineLatest(subinterval, self)
+            .map { subinterval, transform in
                 return transform.focus(on: subinterval)
             }
     }
