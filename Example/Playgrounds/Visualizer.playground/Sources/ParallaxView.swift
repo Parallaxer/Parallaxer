@@ -104,11 +104,16 @@ final class ParallaxTransformView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let width = bounds.size.width
+        let viewport = bounds
+        let origin = viewport.origin
+        let width = viewport.size.width
         let size = Self.cursorSize
-        ruler.frame = CGRect(x: 0, y: size.height / 2 - 1, width: width.isFinite ? width : 0, height: 2)
+        let valid = origin.x.isFinite && origin.y.isFinite && width.isFinite && viewport.maxX.isFinite
+        ruler.frame = valid
+            ? CGRect(x: origin.x, y: origin.y + size.height / 2 - 1, width: width, height: 2)
+            : .zero
 
-        guard let sample = sample, width.isFinite, width >= size.width else {
+        guard let sample = sample, valid, width >= size.width else {
             cursorView.isHidden = true
             cursorLabel.isHidden = true
             return
@@ -117,7 +122,8 @@ final class ParallaxTransformView: UIView {
         let center = sample.progress.morph(with: .clampToUnitInterval).value(from: half, to: width - half)
         let color = (0...1).contains(sample.progress.position) ? Self.normal : Self.outside
 
-        cursorView.frame = CGRect(x: center - half, y: 0, width: size.width, height: size.height)
+        cursorView.frame = CGRect(x: origin.x + (center - half), y: origin.y,
+                                  width: size.width, height: size.height)
         cursorView.backgroundColor = color
         cursorView.isHidden = false
 
@@ -125,7 +131,8 @@ final class ParallaxTransformView: UIView {
         cursorLabel.textColor = color
         let labelWidth = min(width, ceil(cursorLabel.intrinsicContentSize.width))
         let x = min(max(0, center - labelWidth / 2), width - labelWidth)
-        cursorLabel.frame = CGRect(x: x, y: size.height, width: labelWidth, height: ceil(cursorLabel.font.lineHeight))
+        cursorLabel.frame = CGRect(x: origin.x + x, y: origin.y + size.height,
+                                   width: labelWidth, height: ceil(cursorLabel.font.lineHeight))
         cursorLabel.isHidden = false
     }
 }

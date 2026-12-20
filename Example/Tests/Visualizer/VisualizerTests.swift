@@ -143,3 +143,61 @@ final class VisualizerTests: XCTestCase {
         XCTAssertFalse(inputs.hasObservers)
     }
 }
+
+extension VisualizerTests {
+    @MainActor
+    func testCursorAndLabelFollowTheVisibleBoundsWhenTheOriginMoves() {
+        let row = ParallaxTransformView(frame: CGRect(x: 0, y: 0, width: 105, height: 50))
+        row.show(ParallaxTransform(interval: .unit, parallaxValue: 0.25))
+        row.layoutIfNeeded()
+        for origin in [CGPoint(x: 80, y: 10), CGPoint(x: -45, y: -8), .zero] {
+            row.bounds.origin = origin
+            row.setNeedsLayout()
+            row.layoutIfNeeded()
+            XCTAssertEqual(row.cursorView.center.x, origin.x + 27.5)
+            XCTAssertEqual(row.cursorView.frame.minY, origin.y)
+            XCTAssertTrue(row.bounds.contains(row.cursorLabel.frame))
+        }
+    }
+
+    @MainActor
+    func testNonfiniteDestinationHidesAnOtherwiseFinitePosition() throws {
+        let row = ParallaxTransformView(frame: CGRect(x: 0, y: 0, width: 105, height: 50))
+        let scalar = try XCTUnwrap(ParallaxInterval<Double>(from: 0, to: .greatestFiniteMagnitude))
+        let point = try XCTUnwrap(ParallaxInterval(from: CGPoint.zero,
+                                                 to: CGPoint(x: 1, y: CGFloat.greatestFiniteMagnitude)))
+        let outside = ParallaxTransform(interval: .unit, parallaxValue: 2.0)
+        row.show(outside)
+        row.layoutIfNeeded()
+        XCTAssertFalse(row.cursorView.isHidden)
+        row.show(outside.relate(to: scalar))
+        row.layoutIfNeeded()
+        XCTAssertTrue(row.cursorView.isHidden)
+        XCTAssertTrue(row.cursorLabel.isHidden)
+        row.show(outside)
+        row.layoutIfNeeded()
+        XCTAssertFalse(row.cursorView.isHidden)
+        row.show(outside.relate(to: point))
+        row.layoutIfNeeded()
+        XCTAssertTrue(row.cursorView.isHidden)
+        XCTAssertTrue(row.cursorLabel.isHidden)
+
+        // Multiple updates can arrive before the next layout pass.
+        row.show(outside)
+        row.show(ParallaxTransform(interval: .unit, parallaxValue: 0.5))
+        row.layoutIfNeeded()
+        XCTAssertFalse(row.cursorView.isHidden)
+        XCTAssertEqual(row.cursorView.center.x, 52.5)
+        XCTAssertEqual(row.cursorLabel.text, "0.5 (50%)")
+    }
+
+    @MainActor
+    func testDeferredSliderSubscriptionCompletesAfterViewRelease() {
+        let changes = autoreleasepool { InteractiveParallaxView().sliderValues }
+        var completed = false
+        let token = changes.subscribe(onNext: { _ in XCTFail("A released slider has no initial value") },
+                                      onCompleted: { completed = true })
+        defer { token.dispose() }
+        XCTAssertTrue(completed)
+    }
+}
