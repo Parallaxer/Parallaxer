@@ -120,6 +120,44 @@ extension ParallaxableTests {
         }
     }
 
+    func testIntegerProjectionsAcrossDirectedLinesAndPerpendicularOffsets() throws {
+        let start = CGPoint(x: 3, y: -5)
+        for dx in -16...16 {
+            for dy in -16...16 where dx != 0 || dy != 0 {
+                // Moving along (-dy, dx) must leave the projected position unchanged.
+                func point(along: Int, across: Int) -> CGPoint {
+                    CGPoint(x: start.x + CGFloat(dx * along - dy * across),
+                            y: start.y + CGFloat(dy * along + dx * across))
+                }
+                let line = try XCTUnwrap(ParallaxInterval(from: start, to: point(along: 1, across: 0)))
+                for n in -8...8 {
+                    let expected = point(along: n, across: 0)
+                    for shift in [-4, -1, 0, 1, 4] {
+                        let input = point(along: n, across: shift)
+                        let mapped = ParallaxTransform(interval: line, parallaxValue: input)
+                        guard mapped.position == Double(n), mapped.morph(with: .wrap).position == 0,
+                              mapped.parallaxValue() == expected else {
+                            XCTFail("For \(input) expected position \(n), wrap 0 and point \(expected). "
+                                    + "Got \(mapped), wrap \(mapped.morph(with: .wrap).position)")
+                            return
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testSubnormalPointDirectionStillDefinesALine() throws {
+        let unit = CGFloat.leastNonzeroMagnitude
+        let end = CGPoint(x: 3 * unit, y: 4 * unit)
+        let line = try XCTUnwrap(ParallaxInterval(from: .zero, to: end))
+        // Twice the direction plus one perpendicular step.
+        let input = CGPoint(x: 2 * unit, y: 11 * unit)
+        let mapped = ParallaxTransform(interval: line, parallaxValue: input)
+        XCTAssertEqual(mapped.position, 2)
+        XCTAssertEqual(mapped.parallaxValue(), CGPoint(x: 6 * unit, y: 8 * unit))
+    }
+
     func testLargePerpendicularTermsCancelBeforeDividingByAShortSpan() {
         let far = CGFloat.greatestFiniteMagnitude
         let end = CGPoint(x: 0.25, y: 0.25)
