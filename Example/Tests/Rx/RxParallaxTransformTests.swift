@@ -195,6 +195,7 @@ extension RxParallaxTransformTests {
 
         let result = receiver
             .parallaxFocus(on: .just(focus))
+            .do(onNext: { XCTAssertEqual($0.position, -0.5) })
             .parallaxValue()
 
         XCTAssertEqual(try result.toBlocking().first(), 1)

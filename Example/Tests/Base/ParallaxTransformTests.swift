@@ -34,11 +34,10 @@ final class ParallaxTransformTests: XCTestCase {
             interval: try XCTUnwrap(ParallaxInterval(from: 0, to: 4)),
             parallaxValue: 1)
 
-        let result = receiver
-            .focus(on: try XCTUnwrap(ParallaxInterval(from: 2, to: 4)))
-            .parallaxValue()
+        let result = receiver.focus(on: try XCTUnwrap(ParallaxInterval(from: 2, to: 4)))
 
-        XCTAssertEqual(result, 1)
+        XCTAssertEqual(result.position, -0.5)
+        XCTAssertEqual(result.parallaxValue(), 1)
     }
 }
 
