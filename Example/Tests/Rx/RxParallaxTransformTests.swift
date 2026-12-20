@@ -304,3 +304,37 @@ extension RxParallaxTransformTests {
         }
     }
 }
+
+extension RxParallaxTransformTests {
+    func testIntervalAvailability() throws {
+        let input = PublishSubject<Double>()
+        let ranges = PublishSubject<ParallaxInterval<Double>?>()
+        var values = [Double?]()
+        var error: Error?
+        let token = input.parallax(whenAvailable: ranges.asObservable())
+            .subscribe(onNext: { values.append($0?.position) }, onError: { error = $0 })
+        defer { token.dispose() }
+        ranges.onNext(nil)
+        XCTAssertTrue(values.isEmpty)
+        input.onNext(20)
+        ranges.onNext(try ParallaxInterval(from: 0, to: 100))
+        ranges.onNext(nil)
+        input.onNext(50)
+        ranges.onNext(try ParallaxInterval(from: 0, to: 200))
+        ranges.onNext(try ParallaxInterval(from: 50, to: 0))
+        XCTAssertEqual(values, [nil, 0.2, nil, nil, 0.25, 0])
+        XCTAssertNil(error)
+        ranges.onError(ParallaxError.zeroLengthInterval)
+        XCTAssertTrue(error is ParallaxError)
+        XCTAssertFalse(input.hasObservers)
+        XCTAssertFalse(ranges.hasObservers)
+
+        let replay = ReplaySubject<Double>.create(bufferSize: 2)
+        replay.onNext(20)
+        replay.onNext(50)
+        replay.onCompleted()
+        let interval = try ParallaxInterval<Double>(from: 0, to: 100)
+        let positions = replay.parallax(whenAvailable: .just(interval)).map { $0?.position }
+        XCTAssertEqual(try positions.toBlocking(timeout: 1).toArray(), [0.2, 0.5])
+    }
+}

@@ -41,3 +41,15 @@ extension ObservableType where Element: Parallaxable {
         map { ParallaxTransform(interval: interval, parallaxValue: $0) }
     }
 }
+
+extension ObservableType where Element: Parallaxable {
+    /// Subscribes to `intervals` first. After both streams emit, each change produces
+    /// a transform or `nil` while the interval is unavailable. A new interval uses
+    /// the latest input, including any input received during the gap.
+    public func parallax(whenAvailable intervals: Observable<ParallaxInterval<Element>?>)
+        -> Observable<ParallaxTransform<Element>?> {
+        Observable.combineLatest(intervals, self) { interval, value in
+            interval.map { ParallaxTransform(interval: $0, parallaxValue: value) }
+        }
+    }
+}
