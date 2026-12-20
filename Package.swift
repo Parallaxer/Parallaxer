@@ -14,6 +14,10 @@ let package = Package(
         .package(url: "https://github.com/ReactiveX/RxSwift.git", from: "6.9.0")
     ],
     targets: [
+        .testTarget(name: "JointImportTests", dependencies: [
+            "Parallaxer", "ParallaxerRxSwift", "ParallaxerCombine",
+            .product(name: "RxSwift", package: "RxSwift")
+        ], path: "Example/Tests/Joint"),
         .target(name: "ParallaxerSwiftUI", dependencies: ["Parallaxer"], path: "Sources/SwiftUI"),
         .testTarget(name: "SwiftUIAdapterTests", dependencies: ["Parallaxer", "ParallaxerSwiftUI"],
                     path: "Example/Tests/SwiftUI"),
