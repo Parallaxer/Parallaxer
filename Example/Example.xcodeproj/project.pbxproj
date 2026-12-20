@@ -9,19 +9,16 @@
 /* Begin PBXBuildFile section */
 		0B1793DAA06BF26963E02A22 /* Pods_Example.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA465713D640469C7CCFF889 /* Pods_Example.framework */; };
 		459AA4B017AA8F5F9BE24B46 /* Pods_Tests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FD82554D6844B8B3F25FF332 /* Pods_Tests.framework */; };
-		8466486B226D2C8900214770 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466486A226D2C8900214770 /* AppDelegate.swift */; };
-		8466486D226D2C8900214770 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466486C226D2C8900214770 /* ViewController.swift */; };
-		84664870226D2C8900214770 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 8466486E226D2C8900214770 /* Main.storyboard */; };
+		8466486B226D2C8900214770 /* ExampleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466486A226D2C8900214770 /* ExampleApp.swift */; };
+		8466486D226D2C8900214770 /* VisualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466486C226D2C8900214770 /* VisualizerView.swift */; };
 		84664872226D2C8A00214770 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 84664871226D2C8A00214770 /* Assets.xcassets */; };
-		84664875226D2C8A00214770 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 84664873226D2C8A00214770 /* LaunchScreen.storyboard */; };
 		8466489E226D2D0400214770 /* ParallaxIntervalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466489A226D2D0300214770 /* ParallaxIntervalTests.swift */; };
 		8466489F226D2D0400214770 /* ParallaxableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466489B226D2D0300214770 /* ParallaxableTests.swift */; };
 		846648A1226D2D0400214770 /* ParallaxCurveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466489D226D2D0300214770 /* ParallaxCurveTests.swift */; };
 		8482B2EF234710A900592858 /* ParallaxTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8482B2EE234710A900592858 /* ParallaxTransformTests.swift */; };
 		84A8284122AF0B610094E40F /* RxParallaxTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A8284022AF0B610094E40F /* RxParallaxTransformTests.swift */; };
-		4AAA1C6E65BB40F7A74B5B6E /* InteractiveParallaxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B755B371063B4814A8CB8F78 /* InteractiveParallaxView.swift */; };
-		8D1DA511763442CD9ADAFC3A /* ObservableType+ParallaxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8522C5FE604DC6BB584D97 /* ObservableType+ParallaxView.swift */; };
-		DE34076C46C24531BE322BCE /* ParallaxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC2207A757C4A05B9AE621F /* ParallaxView.swift */; };
+		DE34076C46C24531BE322BCE /* Visualizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC2207A757C4A05B9AE621F /* Visualizer.swift */; };
+		2F4AB593848744498BD1C833 /* SunsetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */; };
 		7299B34BD2D245669F31E865 /* VisualizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF607A469D19461CA8075DEC /* VisualizerTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -39,18 +36,15 @@
 		1C288992DD405F50AC1B37FA /* Pods-Example.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Example.release.xcconfig"; path = "Target Support Files/Pods-Example/Pods-Example.release.xcconfig"; sourceTree = "<group>"; };
 		3375AD9C44370E17557E057F /* Pods-Example.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Example.debug.xcconfig"; path = "Target Support Files/Pods-Example/Pods-Example.debug.xcconfig"; sourceTree = "<group>"; };
 		84664867226D2C8900214770 /* Example.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Example.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		8466486A226D2C8900214770 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		8466486C226D2C8900214770 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
-		8466486F226D2C8900214770 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
+		8466486A226D2C8900214770 /* ExampleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleApp.swift; sourceTree = "<group>"; };
+		8466486C226D2C8900214770 /* VisualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualizerView.swift; sourceTree = "<group>"; };
 		84664871226D2C8A00214770 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		84664874226D2C8A00214770 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		84664876226D2C8A00214770 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		8466487B226D2C8A00214770 /* Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		84664881226D2C8A00214770 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		8466489A226D2D0300214770 /* ParallaxIntervalTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ParallaxIntervalTests.swift; sourceTree = "<group>"; };
 		8466489B226D2D0300214770 /* ParallaxableTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ParallaxableTests.swift; sourceTree = "<group>"; };
 		8466489D226D2D0300214770 /* ParallaxCurveTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ParallaxCurveTests.swift; sourceTree = "<group>"; };
-		8474D03E259AA5B7005300E7 /* Visualizer.playground */ = {isa = PBXFileReference; lastKnownFileType = file.playground; path = Visualizer.playground; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.swift; };
 		8482B2EE234710A900592858 /* ParallaxTransformTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ParallaxTransformTests.swift; sourceTree = "<group>"; };
 		848C41862656FE4800CB3DD8 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = README.md; path = ../README.md; sourceTree = "<group>"; };
 		848C41872656FE4800CB3DD8 /* LICENSE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = LICENSE.md; path = ../LICENSE.md; sourceTree = "<group>"; };
@@ -60,9 +54,8 @@
 		BDA48578579D35836208D009 /* Pods-Tests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tests.debug.xcconfig"; path = "Target Support Files/Pods-Tests/Pods-Tests.debug.xcconfig"; sourceTree = "<group>"; };
 		C4B6401FC14CFB1BA88750A0 /* Pods-Tests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tests.release.xcconfig"; path = "Target Support Files/Pods-Tests/Pods-Tests.release.xcconfig"; sourceTree = "<group>"; };
 		FD82554D6844B8B3F25FF332 /* Pods_Tests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Tests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		B755B371063B4814A8CB8F78 /* InteractiveParallaxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "InteractiveParallaxView.swift"; path = "Playgrounds/Visualizer.playground/Sources/InteractiveParallaxView.swift"; sourceTree = SOURCE_ROOT; };
-		0E8522C5FE604DC6BB584D97 /* ObservableType+ParallaxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ObservableType+ParallaxView.swift"; path = "Playgrounds/Visualizer.playground/Sources/ObservableType+ParallaxView.swift"; sourceTree = SOURCE_ROOT; };
-		5AC2207A757C4A05B9AE621F /* ParallaxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ParallaxView.swift"; path = "Playgrounds/Visualizer.playground/Sources/ParallaxView.swift"; sourceTree = SOURCE_ROOT; };
+		5AC2207A757C4A05B9AE621F /* Visualizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Visualizer.swift; sourceTree = "<group>"; };
+		D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunsetView.swift; sourceTree = "<group>"; };
 		CF607A469D19461CA8075DEC /* VisualizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualizerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -122,7 +115,6 @@
 				848C41872656FE4800CB3DD8 /* LICENSE.md */,
 				848C41862656FE4800CB3DD8 /* README.md */,
 				848C41882656FE5900CB3DD8 /* CHANGELOG.md */,
-				8474D03D259AA578005300E7 /* Playgrounds */,
 				84664869226D2C8900214770 /* Example */,
 				8466487E226D2C8A00214770 /* Tests */,
 				84664868226D2C8900214770 /* Products */,
@@ -143,11 +135,11 @@
 		84664869226D2C8900214770 /* Example */ = {
 			isa = PBXGroup;
 			children = (
-				8466486A226D2C8900214770 /* AppDelegate.swift */,
-				8466486C226D2C8900214770 /* ViewController.swift */,
-				8466486E226D2C8900214770 /* Main.storyboard */,
+				8466486A226D2C8900214770 /* ExampleApp.swift */,
+				8466486C226D2C8900214770 /* VisualizerView.swift */,
+				5AC2207A757C4A05B9AE621F /* Visualizer.swift */,
+				D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */,
 				84664871226D2C8A00214770 /* Assets.xcassets */,
-				84664873226D2C8A00214770 /* LaunchScreen.storyboard */,
 				84664876226D2C8A00214770 /* Info.plist */,
 			);
 			path = Example;
@@ -164,14 +156,6 @@
 			path = Tests;
 			sourceTree = "<group>";
 		};
-		8474D03D259AA578005300E7 /* Playgrounds */ = {
-			isa = PBXGroup;
-			children = (
-				8474D03E259AA5B7005300E7 /* Visualizer.playground */,
-			);
-			path = Playgrounds;
-			sourceTree = "<group>";
-		};
 		B9FCEE3C41115F6981C0546F /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -184,9 +168,6 @@
 		D41A133D15564FD5B7E50AEF /* Visualizer */ = {
 			isa = PBXGroup;
 			children = (
-				B755B371063B4814A8CB8F78 /* InteractiveParallaxView.swift */,
-				0E8522C5FE604DC6BB584D97 /* ObservableType+ParallaxView.swift */,
-				5AC2207A757C4A05B9AE621F /* ParallaxView.swift */,
 				CF607A469D19461CA8075DEC /* VisualizerTests.swift */,
 			);
 			path = Visualizer;
@@ -279,9 +260,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				84664875226D2C8A00214770 /* LaunchScreen.storyboard in Resources */,
 				84664872226D2C8A00214770 /* Assets.xcassets in Resources */,
-				84664870226D2C8900214770 /* Main.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -380,11 +359,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8466486D226D2C8900214770 /* ViewController.swift in Sources */,
-				8466486B226D2C8900214770 /* AppDelegate.swift in Sources */,
-				4AAA1C6E65BB40F7A74B5B6E /* InteractiveParallaxView.swift in Sources */,
-				8D1DA511763442CD9ADAFC3A /* ObservableType+ParallaxView.swift in Sources */,
-				DE34076C46C24531BE322BCE /* ParallaxView.swift in Sources */,
+				8466486D226D2C8900214770 /* VisualizerView.swift in Sources */,
+				8466486B226D2C8900214770 /* ExampleApp.swift in Sources */,
+				DE34076C46C24531BE322BCE /* Visualizer.swift in Sources */,
+				2F4AB593848744498BD1C833 /* SunsetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -410,25 +388,6 @@
 			targetProxy = 8466487C226D2C8A00214770 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
-
-/* Begin PBXVariantGroup section */
-		8466486E226D2C8900214770 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				8466486F226D2C8900214770 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
-		84664873226D2C8A00214770 /* LaunchScreen.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				84664874226D2C8A00214770 /* Base */,
-			);
-			name = LaunchScreen.storyboard;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		84664882226D2C8A00214770 /* Debug */ = {
@@ -553,6 +512,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Example/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -571,6 +531,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Example/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

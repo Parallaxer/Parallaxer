@@ -24,9 +24,9 @@ use_frameworks!
 pod 'Parallaxer', :path => '../Parallaxer'
 ```
 
-## Run the iOS demo
+## Run the SwiftUI demo and previews
 
-With Xcode and CocoaPods installed, run these commands from the repository root.
+With Xcode 15 or later and CocoaPods installed, run these commands from the repository root.
 
 ```sh
 cd Example
@@ -34,7 +34,14 @@ pod install
 open Example.xcworkspace
 ```
 
-Choose the **Example** scheme and an iOS 15 or later simulator, then press **⌘R**. Drag the slider to follow one input through normalization, remapping, focus, clamping and oscillation. At 50, the focused value is 5 and the oscillating value is 10. The [Visualizer playground](Example/Playgrounds/Visualizer.playground/) includes the same interactive example and a fixed input.
+Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try either SwiftUI preview.
+
+- **Interactive** starts at 35. Drag the slider to move the landscape and follow one input through normalization, remapping, focus, clamping and oscillation. At 50, the focused value is 5 and the oscillating value is 10. The reset button returns to 35.
+- **Fixed input** uses 7 on a scale from 0 to 10. Compare it with 70 in the interactive preview. Both produce the same positions.
+
+Press **⌘R** to run the interactive example on iOS 15 or later. If the canvas reports “New build system required” after updating an open project, close and reopen `Example.xcworkspace`.
+
+[Visualizer.swift](Example/Example/Visualizer.swift) contains the transform chain. [SunsetView.swift](Example/Example/SunsetView.swift) maps the same progress to different distances for the sun, mountains and trees. Each row in [VisualizerView.swift](Example/Example/VisualizerView.swift) uses `parallaxEffect` to move its cursor while keeping the readout visible when progress falls outside 0…1.
 
 ## Overview
 

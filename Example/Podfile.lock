@@ -1,10 +1,10 @@
 PODS:
-  - Parallaxer (4.0.0):
-    - Parallaxer/RxSwift (= 4.0.0)
   - Parallaxer/Base (4.0.0)
   - Parallaxer/RxSwift (4.0.0):
     - Parallaxer/Base
     - RxSwift
+  - Parallaxer/SwiftUI (4.0.0):
+    - Parallaxer/Base
   - RxBlocking (5.0.0):
     - RxSwift (~> 5)
   - RxSwift (5.0.0)
@@ -12,7 +12,8 @@ PODS:
     - RxSwift (~> 5)
 
 DEPENDENCIES:
-  - Parallaxer (from `../`)
+  - Parallaxer/RxSwift (from `../`)
+  - Parallaxer/SwiftUI (from `../`)
   - RxBlocking
   - RxSwift
   - RxTest
@@ -33,6 +34,6 @@ SPEC CHECKSUMS:
   RxSwift: 8b0671caa829a763bbce7271095859121cbd895f
   RxTest: 4349afe98f564e0a9bc19063368904622d17d49a
 
-PODFILE CHECKSUM: c670ad68d2d022c0796a2268e6c169e304ca5a62
+PODFILE CHECKSUM: b7ce98ebe4a39feb46a701aff8905d9820b8c070
 
 COCOAPODS: 1.17.0
