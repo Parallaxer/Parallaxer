@@ -1,62 +1,35 @@
 import Parallaxer
 import RxSwift
-import UIKit
 
+@MainActor
 extension ObservableType {
-    
-    public func parallax(
-        over interval: Observable<ParallaxInterval<Element>>,
-        visualizer: ParallaxView)
-        -> Observable<ParallaxTransform<Element>>
-        where Element: Parallaxable
-    {
-        let newTransform = parallax(over: interval)
-        visualizer.visualize(newTransform.map { .started($0) })
-        return newTransform
-    }
-    
-    public func parallaxRelate<ValueType, ResultValueType>(
-        to otherInterval: Observable<ParallaxInterval<ResultValueType>>,
-        visualizer: ParallaxView)
-        -> Observable<ParallaxTransform<ResultValueType>>
-        where Element == ParallaxTransform<ValueType>
-    {
-        let newTransform = parallaxRelate(to: otherInterval)
-        visualizer.visualize(newTransform.map { .related($0) })
-        return newTransform
-    }
-    
-    public func parallaxMorph<ValueType>(
-        with curve: Observable<PositionCurve>,
-        visualizer: ParallaxView)
-        -> Observable<ParallaxTransform<ValueType>>
-        where Element == ParallaxTransform<ValueType>
-    {
-        
-        let newTransform = parallaxMorph(with: curve)
-        let transformOperation = Observable
-            .combineLatest(newTransform, curve)
-            .map { transform, curve in
-                return TransformOperation.morphed(transform, curve)
-            }
-        visualizer.visualize(transformOperation)
-        return newTransform
+    public func parallax(over interval: ParallaxInterval<Element>, visualizer: ParallaxView)
+        -> Observable<ParallaxTransform<Element>> where Element: Parallaxable {
+        parallax(over: interval).show(in: visualizer, title: "parallax over \(interval)")
     }
 
-    public func parallaxFocus<ValueType>(
-        on subinterval: Observable<ParallaxInterval<ValueType>>,
-        visualizer: ParallaxView)
-        -> Observable<ParallaxTransform<ValueType>>
-        where Element == ParallaxTransform<ValueType>
-    {
-        let transformBefore = self
-        let transformAfter = parallaxFocus(on: subinterval)
-        let transformOperation = Observable
-            .combineLatest(transformBefore, transformAfter)
-            .map { transformBefore, transformAfter in
-                return TransformOperation.focused(transformBefore, transformAfter)
-            }
-        visualizer.visualize(transformOperation)
-        return transformAfter
+    public func parallaxRelate<T, U: Parallaxable>(
+        to interval: ParallaxInterval<U>, visualizer: ParallaxView
+    ) -> Observable<ParallaxTransform<U>> where Element == ParallaxTransform<T> {
+        parallaxRelate(to: interval).show(in: visualizer, title: "relate to \(interval)")
+    }
+
+    public func parallaxFocus<T>(
+        on interval: ParallaxInterval<T>, visualizer: ParallaxView
+    ) -> Observable<Element> where Element == ParallaxTransform<T> {
+        parallaxFocus(on: interval).show(in: visualizer, title: "focus on \(interval)")
+    }
+
+    public func parallaxMorph<T>(
+        with curve: PositionCurve, visualizer: ParallaxView
+    ) -> Observable<Element> where Element == ParallaxTransform<T> {
+        parallaxMorph(with: curve).show(in: visualizer, title: "morph with \(curve)")
+    }
+
+    private func show<T>(in visualizer: ParallaxView, title: String)
+        -> Observable<Element> where Element == ParallaxTransform<T> {
+        let row = visualizer.addRow(title: title)
+        // A scheduler per row keeps nested main-thread updates synchronous.
+        return observeOn(MainScheduler()).do(onNext: { [weak row] in row?.show($0) })
     }
 }

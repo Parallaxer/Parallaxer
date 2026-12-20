@@ -19,6 +19,10 @@
 		846648A1226D2D0400214770 /* ParallaxCurveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466489D226D2D0300214770 /* ParallaxCurveTests.swift */; };
 		8482B2EF234710A900592858 /* ParallaxTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8482B2EE234710A900592858 /* ParallaxTransformTests.swift */; };
 		84A8284122AF0B610094E40F /* RxParallaxTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A8284022AF0B610094E40F /* RxParallaxTransformTests.swift */; };
+		4AAA1C6E65BB40F7A74B5B6E /* InteractiveParallaxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B755B371063B4814A8CB8F78 /* InteractiveParallaxView.swift */; };
+		8D1DA511763442CD9ADAFC3A /* ObservableType+ParallaxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8522C5FE604DC6BB584D97 /* ObservableType+ParallaxView.swift */; };
+		DE34076C46C24531BE322BCE /* ParallaxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC2207A757C4A05B9AE621F /* ParallaxView.swift */; };
+		7299B34BD2D245669F31E865 /* VisualizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF607A469D19461CA8075DEC /* VisualizerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,6 +60,10 @@
 		BDA48578579D35836208D009 /* Pods-Tests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tests.debug.xcconfig"; path = "Target Support Files/Pods-Tests/Pods-Tests.debug.xcconfig"; sourceTree = "<group>"; };
 		C4B6401FC14CFB1BA88750A0 /* Pods-Tests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tests.release.xcconfig"; path = "Target Support Files/Pods-Tests/Pods-Tests.release.xcconfig"; sourceTree = "<group>"; };
 		FD82554D6844B8B3F25FF332 /* Pods_Tests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Tests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		B755B371063B4814A8CB8F78 /* InteractiveParallaxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "InteractiveParallaxView.swift"; path = "Playgrounds/Visualizer.playground/Sources/InteractiveParallaxView.swift"; sourceTree = SOURCE_ROOT; };
+		0E8522C5FE604DC6BB584D97 /* ObservableType+ParallaxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ObservableType+ParallaxView.swift"; path = "Playgrounds/Visualizer.playground/Sources/ObservableType+ParallaxView.swift"; sourceTree = SOURCE_ROOT; };
+		5AC2207A757C4A05B9AE621F /* ParallaxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ParallaxView.swift"; path = "Playgrounds/Visualizer.playground/Sources/ParallaxView.swift"; sourceTree = SOURCE_ROOT; };
+		CF607A469D19461CA8075DEC /* VisualizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualizerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -150,6 +158,7 @@
 			children = (
 				8401EBFF23498493006E5D60 /* Base */,
 				8401DFEF2347D43600ED129E /* Rx */,
+				D41A133D15564FD5B7E50AEF /* Visualizer */,
 				84664881226D2C8A00214770 /* Info.plist */,
 			);
 			path = Tests;
@@ -170,6 +179,17 @@
 				FD82554D6844B8B3F25FF332 /* Pods_Tests.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		D41A133D15564FD5B7E50AEF /* Visualizer */ = {
+			isa = PBXGroup;
+			children = (
+				B755B371063B4814A8CB8F78 /* InteractiveParallaxView.swift */,
+				0E8522C5FE604DC6BB584D97 /* ObservableType+ParallaxView.swift */,
+				5AC2207A757C4A05B9AE621F /* ParallaxView.swift */,
+				CF607A469D19461CA8075DEC /* VisualizerTests.swift */,
+			);
+			path = Visualizer;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -373,6 +393,10 @@
 				8482B2EF234710A900592858 /* ParallaxTransformTests.swift in Sources */,
 				8466489E226D2D0400214770 /* ParallaxIntervalTests.swift in Sources */,
 				846648A1226D2D0400214770 /* ParallaxCurveTests.swift in Sources */,
+				4AAA1C6E65BB40F7A74B5B6E /* InteractiveParallaxView.swift in Sources */,
+				8D1DA511763442CD9ADAFC3A /* ObservableType+ParallaxView.swift in Sources */,
+				DE34076C46C24531BE322BCE /* ParallaxView.swift in Sources */,
+				7299B34BD2D245669F31E865 /* VisualizerTests.swift in Sources */,
 				84A8284122AF0B610094E40F /* RxParallaxTransformTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
