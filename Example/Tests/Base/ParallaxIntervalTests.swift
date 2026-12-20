@@ -87,3 +87,28 @@ final class ParallaxIntervalTests: XCTestCase {
         XCTAssertEqual(interval.to, 1.0.nextUp)
     }
 }
+
+extension ParallaxIntervalTests {
+    func testConstructionUsesEqualityWithoutAddingAFinitenessPolicy() throws {
+        XCTAssertNil(ParallaxInterval<Double>(from: .infinity, to: .infinity))
+        XCTAssertNil(ParallaxInterval<Float>(from: -0, to: 0))
+        let unbounded = try XCTUnwrap(ParallaxInterval<Double>(from: .infinity, to: -.infinity))
+        XCTAssertEqual(unbounded.from, .infinity)
+        XCTAssertEqual(unbounded.to, -.infinity)
+
+        // NaN compares unequal to itself. Callers validate measurements before construction.
+        let unordered = try XCTUnwrap(ParallaxInterval<Double>(from: .nan, to: .nan))
+        XCTAssertTrue(unordered.from.isNaN && unordered.to.isNaN)
+    }
+
+    func testDirectedIdentityAndDescriptionsIncludeExtrapolation() throws {
+        let bounds = try XCTUnwrap(ParallaxInterval(from: 8.0, to: 4))
+        let opposite = try XCTUnwrap(ParallaxInterval(from: 4.0, to: 8))
+        XCTAssertNotEqual(bounds, opposite)
+        let mapped = ParallaxTransform(interval: bounds, parallaxValue: 2)
+        XCTAssertNotEqual(mapped, ParallaxTransform(interval: opposite, parallaxValue: 2))
+        XCTAssertEqual(String(describing: bounds), "ParallaxInterval<Double>(from: 8.0, to: 4.0)")
+        XCTAssertEqual(String(describing: mapped),
+                       "ParallaxTransform<Double>(interval: \(bounds), position: 1.5, parallaxValue: 2.0)")
+    }
+}

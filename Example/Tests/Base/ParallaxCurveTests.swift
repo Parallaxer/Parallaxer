@@ -101,3 +101,29 @@ extension PositionCurveTests {
                        0.97553, accuracy: 1e-5)
     }
 }
+
+extension PositionCurveTests {
+    func testPeriodicCurvesAtLargePositiveAndNegativeSeams() {
+        // At 2^52 neighbouring Doubles are separated by half or a whole unit.
+        let limit = 1.0 / Double.ulpOfOne
+        for (input, wrap, mirror) in [
+            (limit.nextDown, 0.5, 0.5), (limit, 0, 0), (limit.nextUp, 0, 1),
+            (-limit.nextDown, 0.5, 0.5), (-limit, 0, 0), (-limit.nextUp, 0, 1),
+            (Double.greatestFiniteMagnitude, 0, 0), (-Double.greatestFiniteMagnitude, 0, 0)
+        ] {
+            let p = ParallaxProgress(position: input)
+            XCTAssertEqual(p.morph(with: .wrap).position, wrap)
+            XCTAssertEqual(p.morph(with: .mirror).position, mirror)
+        }
+    }
+
+    func testFractionalOscillationAndZeroCycles() {
+        for x in [-1.0, -0.5, 0, 0.5, 1, 1.5, 2] {
+            let p = ParallaxProgress(position: x)
+            let halfCycle = p.morph(with: .oscillate(numberOfTimes: 0.5))
+            XCTAssertEqual(halfCycle.position, p.morph(with: .easeInOut).position, accuracy: 1e-12)
+            XCTAssertEqual(p.morph(with: .oscillate(numberOfTimes: -0.5)), halfCycle)
+            XCTAssertEqual(p.morph(with: .oscillate(numberOfTimes: 0)).position, 0)
+        }
+    }
+}

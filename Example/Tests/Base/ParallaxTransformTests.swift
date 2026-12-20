@@ -139,3 +139,28 @@ extension ParallaxTransformTests {
         XCTAssertEqual(calls, 1)
     }
 }
+
+extension ParallaxTransformTests {
+    func testPointFocusProjectsThePreviousResultInsteadOfTheOriginalInput() throws {
+        let horizontal = try XCTUnwrap(ParallaxInterval(from: CGPoint.zero, to: CGPoint(x: 8, y: 0)))
+        let diagonal = try XCTUnwrap(ParallaxInterval(from: CGPoint(x: 4, y: 4), to: CGPoint.zero))
+        let source = ParallaxTransform(interval: horizontal, parallaxValue: CGPoint(x: -4, y: 12))
+        let focused = source.focus(on: diagonal)
+        XCTAssertEqual(source.parallaxValue(), CGPoint(x: -4, y: 0))
+        XCTAssertEqual(focused.position, 1.5)
+        XCTAssertEqual(focused.parallaxValue(), CGPoint(x: -2, y: -2))
+        XCTAssertEqual(focused.morph(with: .clampToUnitInterval).parallaxValue(), .zero)
+    }
+
+    func testAdjacentAndReversedScalarWindowsRetainExtrapolation() throws {
+        // The two ULPs immediately above 1 have equal width.
+        let a = 1.0, b = a.nextUp, c = b.nextUp
+        let forward = try XCTUnwrap(ParallaxInterval(from: a, to: b))
+        let reverse = try XCTUnwrap(ParallaxInterval(from: b, to: a))
+        for (sample, expected) in [(a, 0.0), (b, 1.0), (c, 2.0)] {
+            let p = ParallaxProgress(position: sample)
+            XCTAssertEqual(p.window(forward).position, expected)
+            XCTAssertEqual(p.window(reverse).position, 1 - expected)
+        }
+    }
+}
