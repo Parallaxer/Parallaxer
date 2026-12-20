@@ -410,3 +410,83 @@ extension RxParallaxTransformTests {
         XCTAssertEqual(values, [50, nil, nil, 25])
     }
 }
+
+extension RxParallaxTransformTests {
+    func testBothEndpointsRemainLiveAfterInputCompletes() {
+        let starts = PublishSubject<Double>()
+        let ends = PublishSubject<Double>()
+        let intervals = Observable.combineLatest(starts, ends, resultSelector: ParallaxInterval<Double>.init)
+        var positions = [Double?]()
+        var completed = false
+        let token = Observable.just(3.0).parallax(whenAvailable: intervals)
+            .subscribe(onNext: { positions.append($0?.position) },
+                       onError: { XCTFail("Unexpected error: \($0)") },
+                       onCompleted: { completed = true })
+        defer { token.dispose() }
+        starts.onNext(0)
+        XCTAssertTrue(positions.isEmpty)
+        ends.onNext(12)
+        starts.onNext(12)
+        starts.onCompleted()
+        XCTAssertFalse(completed)
+        ends.onNext(12)
+        ends.onNext(0)
+        ends.onCompleted()
+        XCTAssertEqual(positions, [0.25, nil, nil, 0.75])
+        XCTAssertTrue(completed)
+        XCTAssertFalse(ends.hasObservers)
+    }
+
+    func testLiveFocusAndCurveRecomputeAndDisposeOnSettingError() throws {
+        let input = PublishSubject<Double>()
+        let focus = PublishSubject<ParallaxInterval<Double>>()
+        let curves = PublishSubject<PositionCurve>()
+        var positions = [Double]()
+        var failure: Fault?
+        let token = input.parallax(over: .unit)
+            .parallaxFocus(on: focus.asObservable())
+            .parallaxMorph(with: curves.asObservable())
+            .subscribe(onNext: { positions.append($0.position) }, onError: { failure = $0 as? Fault })
+        defer { token.dispose() }
+        input.onNext(0.5)
+        input.onNext(0.25)
+        curves.onNext(.reverse)
+        XCTAssertTrue(positions.isEmpty)
+        focus.onNext(.unit)
+        focus.onNext(try XCTUnwrap(ParallaxInterval(from: 1, to: 0)))
+        curves.onNext(.clampToUnitInterval)
+        curves.onError(Fault.bounds)
+        input.onNext(1)
+        XCTAssertEqual(positions, [0.75, 0.25, 0.75])
+        XCTAssertEqual(failure, .bounds)
+        XCTAssertFalse(input.hasObservers)
+        XCTAssertFalse(focus.hasObservers)
+        XCTAssertFalse(curves.hasObservers)
+    }
+}
+
+extension RxParallaxTransformTests {
+    func testLateSubscriberStartsWithoutAnotherSubscribersCachedInput() {
+        let input = PublishSubject<Double>()
+        let ranges = BehaviorSubject<ParallaxInterval<Double>?>(value: .unit)
+        let stream = input.parallax(whenAvailable: ranges.asObservable())
+        var first = [Double?]()
+        var second = [Double?]()
+        let a = stream.subscribe(onNext: { first.append($0?.position) })
+        input.onNext(0.5)
+        ranges.onNext(nil)
+        let b = stream.subscribe(onNext: { second.append($0?.position) })
+        ranges.onNext(.unit)
+        XCTAssertEqual(first, [0.5, nil, 0.5])
+        XCTAssertTrue(second.isEmpty)
+        a.dispose()
+        ranges.onNext(nil)
+        input.onNext(0.75)
+        ranges.onNext(.unit)
+        XCTAssertEqual(first, [0.5, nil, 0.5])
+        XCTAssertEqual(second, [nil, 0.75])
+        b.dispose()
+        XCTAssertFalse(input.hasObservers)
+        XCTAssertFalse(ranges.hasObservers)
+    }
+}

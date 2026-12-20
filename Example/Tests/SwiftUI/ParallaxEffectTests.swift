@@ -29,3 +29,21 @@ final class ParallaxEffectTests: XCTestCase {
         }
     }
 }
+
+extension ParallaxEffectTests {
+    @MainActor
+    func testInterruptedProgressKeepsOvershootAndSource() throws {
+        let reversed = try XCTUnwrap(ParallaxInterval(from: 0.75, to: 0.25))
+        let source = Sample(reveal: 2, pulse: 0)
+        var effect = ParallaxEffect(source: source, animatableData: 0.75) { original, progress in
+            Sample(reveal: original.reveal * progress.window(reversed).position, pulse: progress.position)
+        }
+        // Reversing halfway through an overshoot must not compound previous outputs.
+        for (input, reveal) in [(0.75, 0.0), (1.25, -2), (0.5, 1), (-0.25, 4), (0.5, 1)] {
+            effect.animatableData = input
+            let result = effect.body
+            XCTAssertEqual(result.reveal, reveal)
+            XCTAssertEqual(result.pulse, input)
+        }
+    }
+}

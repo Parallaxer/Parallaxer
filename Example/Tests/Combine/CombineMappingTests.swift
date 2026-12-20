@@ -3,14 +3,13 @@ import Combine
 import Parallaxer
 import ParallaxerCombine
 
-private final class DemandProbe: Subscriber {
-    typealias Input = Double
+private final class DemandProbe<Input>: Subscriber {
     typealias Failure = Never
-    var values = [Double]()
+    var values = [Input]()
     var subscription: Subscription?
     var finished = false
     func receive(subscription: Subscription) { self.subscription = subscription }
-    func receive(_ value: Double) -> Subscribers.Demand {
+    func receive(_ value: Input) -> Subscribers.Demand {
         values.append(value)
         return .none
     }
@@ -48,7 +47,7 @@ final class CombineMappingTests: XCTestCase {
             .parallaxMorph(with: .clampToUnitInterval)
             .parallaxFocus(on: unit).parallaxRelate(to: out)
             .parallaxValue()
-        let probe = DemandProbe()
+        let probe = DemandProbe<Double>()
         mapped.subscribe(probe)
         let expected = [0.0, 50, 50, 100]
         XCTAssertTrue(probe.values.isEmpty)
@@ -59,7 +58,7 @@ final class CombineMappingTests: XCTestCase {
         probe.subscription?.request(.max(1))
         XCTAssertTrue(probe.finished)
 
-        let early = DemandProbe()
+        let early = DemandProbe<Double>()
         mapped.subscribe(early)
         early.subscription?.request(.max(1))
         XCTAssertFalse(cancelled)
@@ -304,5 +303,114 @@ extension CombineMappingTests {
         input.send(completion: .failure(.input))
         XCTAssertEqual(completion, .failure(.input))
         token.cancel()
+    }
+}
+
+extension CombineMappingTests {
+    func testAvailabilityRespectsOneRequestAtATime() throws {
+        let inputs = PassthroughSubject<Double, Never>()
+        let ranges = PassthroughSubject<ParallaxInterval<Double>?, Never>()
+        let probe = DemandProbe<Double?>()
+        inputs.parallax(whenAvailable: ranges).map { $0?.position }.subscribe(probe)
+        let subscription = try XCTUnwrap(probe.subscription)
+        defer { subscription.cancel() }
+
+        subscription.request(.max(1))
+        ranges.send(.unit)
+        inputs.send(0.25)
+        XCTAssertEqual(probe.values, [0.25])
+        // A hot subject can drop a change without demand. Send the gap again with demand.
+        ranges.send(nil)
+        XCTAssertEqual(probe.values, [0.25])
+        subscription.request(.max(1))
+        ranges.send(nil)
+        XCTAssertEqual(probe.values, [0.25, nil])
+        subscription.request(.max(1))
+        inputs.send(0.5)
+        subscription.request(.max(1))
+        ranges.send(.unit)
+        XCTAssertEqual(probe.values, [0.25, nil, nil, 0.5])
+        inputs.send(completion: .finished)
+        XCTAssertFalse(probe.finished)
+        ranges.send(completion: .finished)
+        XCTAssertTrue(probe.finished)
+    }
+
+    func testFallibleInputKeepsItsErrorThroughInfallibleLiveSettings() throws {
+        let inputs = PassthroughSubject<Double, Fault>()
+        let focuses = PassthroughSubject<ParallaxInterval<Double>, Never>()
+        let curves = PassthroughSubject<PositionCurve, Never>()
+        let lines = PassthroughSubject<ParallaxInterval<CGPoint>, Never>()
+        let output: AnyPublisher<CGPoint, Fault> = inputs
+            .parallax(over: Just(.unit))
+            .parallaxFocus(on: focuses)
+            .parallaxMorph(with: curves)
+            .parallaxRelate(to: lines)
+            .parallaxValue()
+        var points = [CGPoint]()
+        var completion: Subscribers.Completion<Fault>?
+        let token = output.sink(receiveCompletion: { completion = $0 }, receiveValue: { points.append($0) })
+        defer { token.cancel() }
+        inputs.send(0.25)
+        focuses.send(.unit)
+        curves.send(.reverse)
+        XCTAssertTrue(points.isEmpty)
+        lines.send(try XCTUnwrap(ParallaxInterval(from: .zero, to: CGPoint(x: 8, y: 4))))
+        focuses.send(try XCTUnwrap(ParallaxInterval(from: 1, to: 0)))
+        curves.send(.clampToUnitInterval)
+        inputs.send(completion: .failure(.input))
+        curves.send(.reverse)
+        XCTAssertEqual(points, [CGPoint(x: 6, y: 3), CGPoint(x: 2, y: 1), CGPoint(x: 6, y: 3)])
+        XCTAssertEqual(completion, .failure(.input))
+    }
+
+    func testEachFallibleSettingCanTerminateAnInfallibleTransform() {
+        let root = Just(0.25).parallax(over: .unit)
+        let ranges = PassthroughSubject<ParallaxInterval<Double>, Fault>()
+        let curves = PassthroughSubject<PositionCurve, Fault>()
+        let streams: [AnyPublisher<ParallaxTransform<Double>, Fault>] = [
+            root.parallaxFocus(on: ranges.eraseToAnyPublisher()),
+            root.parallaxRelate(to: ranges.eraseToAnyPublisher()),
+            root.parallaxMorph(with: curves.eraseToAnyPublisher())
+        ]
+        var values = [[Double]](repeating: [], count: streams.count)
+        var failures = [Fault]()
+        let tokens = streams.enumerated().map { index, stream in
+            stream.sink(receiveCompletion: {
+                guard case .failure(let fault) = $0 else { return XCTFail("Expected setting failure") }
+                failures.append(fault)
+            }, receiveValue: { values[index].append($0.position) })
+        }
+        defer { tokens.forEach { $0.cancel() } }
+        ranges.send(.unit)
+        curves.send(.reverse)
+        ranges.send(completion: .failure(.bounds))
+        curves.send(completion: .failure(.bounds))
+        XCTAssertEqual(values, [[0.25], [0.25], [0.75]])
+        XCTAssertEqual(failures, [.bounds, .bounds, .bounds])
+    }
+}
+
+extension CombineMappingTests {
+    func testLateSubscriberStartsWithoutAnotherSubscribersCachedInput() {
+        let input = PassthroughSubject<Double, Never>()
+        let ranges = CurrentValueSubject<ParallaxInterval<Double>?, Never>(.unit)
+        let stream = input.parallax(whenAvailable: ranges)
+        var first = [Double?]()
+        var second = [Double?]()
+        let a = stream.sink { first.append($0?.position) }
+        input.send(0.5)
+        ranges.send(nil)
+        let b = stream.sink { second.append($0?.position) }
+        ranges.send(.unit)
+        XCTAssertEqual(first, [0.5, nil, 0.5])
+        XCTAssertTrue(second.isEmpty)
+        a.cancel()
+        ranges.send(nil)
+        input.send(0.75)
+        ranges.send(.unit)
+        XCTAssertEqual(first, [0.5, nil, 0.5])
+        XCTAssertEqual(second, [nil, 0.75])
+        b.cancel()
     }
 }
