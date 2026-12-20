@@ -138,3 +138,85 @@ extension CombineMappingTests {
         live.cancel()
     }
 }
+
+extension CombineMappingTests {
+    func testSynchronousSettings() throws {
+        let unit = try ParallaxInterval<Double>(from: 0, to: 1)
+        let out = try ParallaxInterval<Double>(from: 0, to: 100)
+        let middle = try ParallaxInterval<Double>(from: 0.25, to: 0.75)
+        let inputs = [0.0, 0.5, 1]
+        let source = inputs.publisher
+        let settings = Just(unit).eraseToAnyPublisher()
+        let clamp = Just(PositionCurve.clampToUnitInterval).eraseToAnyPublisher()
+        let root = source.parallax(over: unit)
+        XCTAssertEqual(synchronousValues(source.parallax(over: settings).map(\.position)), inputs)
+        XCTAssertEqual(synchronousValues(root.parallaxFocus(on: settings).map(\.position)), inputs)
+        XCTAssertEqual(synchronousValues(root.parallaxMorph(with: clamp).map(\.position)), inputs)
+        let related = root.parallaxRelate(to: Just(out).eraseToAnyPublisher())
+        XCTAssertEqual(synchronousValues(related.parallaxValue()), [0, 50, 100])
+        let focused = root.parallaxFocus(on: Just(middle).eraseToAnyPublisher())
+        XCTAssertEqual(synchronousValues(focused.map(\.position)), [-0.5, 0.5, 1.5])
+        XCTAssertEqual(synchronousValues(focused.parallaxMorph(with: clamp).map(\.position)), inputs)
+
+        let large = try ParallaxInterval<Double>(from: 0, to: 200)
+        let changing = [0.1, 0.5].publisher.parallax(over: settings)
+            .parallaxRelate(to: [out, large].publisher.eraseToAnyPublisher())
+        XCTAssertEqual(synchronousValues(changing.parallaxValue()), [20, 100])
+    }
+
+    func testLiveAndDelayed() throws {
+        let unit = try ParallaxInterval<Double>(from: 0, to: 1)
+        let out = try ParallaxInterval<Double>(from: 0, to: 100)
+        let input = PassthroughSubject<Double, Never>()
+        let config = PassthroughSubject<ParallaxInterval<Double>, Never>()
+        var values = [Double]()
+        var inputCancellations = 0
+        var configCancellations = 0
+        let observer = input.handleEvents(receiveCancel: { inputCancellations += 1 })
+            .parallax(over: Just(unit).eraseToAnyPublisher())
+            .parallaxRelate(to: config.handleEvents(receiveCancel: {
+                configCancellations += 1
+            }).eraseToAnyPublisher())
+            .parallaxValue().sink { values.append($0) }
+        input.send(0.1)
+        input.send(0.5)
+        XCTAssertTrue(values.isEmpty)
+        config.send(out)
+        config.send(try ParallaxInterval(from: 0, to: 200))
+        XCTAssertEqual(values, [50, 100])
+        input.send(0.25)
+        observer.cancel()
+        input.send(1)
+        XCTAssertEqual(values, [50, 100, 50])
+        XCTAssertEqual(inputCancellations, 1)
+        XCTAssertEqual(configCancellations, 1)
+
+        var liveValues = [Double]()
+        let live = input.parallax(over: unit)
+            .parallaxRelate(to: config.eraseToAnyPublisher())
+            .parallaxValue().sink { liveValues.append($0) }
+        config.send(out)
+        config.send(completion: .finished)
+        input.send(0.25)
+        XCTAssertEqual(liveValues, [25])
+        live.cancel()
+    }
+
+    func testAvailability() throws {
+        let input = PassthroughSubject<Double, Never>()
+        let ranges = PassthroughSubject<ParallaxInterval<Double>?, Never>()
+        var values = [Double?]()
+        let token = input.parallax(whenAvailable: ranges.eraseToAnyPublisher())
+            .sink { values.append($0?.position) }
+        ranges.send(nil)
+        XCTAssertTrue(values.isEmpty)
+        input.send(20)
+        ranges.send(try ParallaxInterval(from: 0, to: 100))
+        ranges.send(nil)
+        input.send(50)
+        ranges.send(try ParallaxInterval(from: 0, to: 200))
+        ranges.send(try ParallaxInterval(from: 50, to: 0))
+        XCTAssertEqual(values, [nil, 0.2, nil, nil, 0.25, 0])
+        token.cancel()
+    }
+}
