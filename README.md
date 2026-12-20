@@ -1,174 +1,79 @@
 # Parallaxer
 
-Craft parallax effects in Swift.
-
-## Requirements
-- Swift 5
+Map a changing value to coordinated effects in Swift. One scroll offset can control a toolbar's height, a backdrop's position and a title's opacity.
 
 ## Installation
 
-#### With [CocoaPods](https://github.com/CocoaPods/CocoaPods)
+### Choosing a product
 
-```
+| Use | SwiftPM product and module | CocoaPods subspec |
+| --- | --- | --- |
+| Intervals, transforms and progress | `Parallaxer` | `Parallaxer/Base` |
+| RxSwift operators | `ParallaxerRxSwift` | `Parallaxer/RxSwift` |
+| Combine operators | `ParallaxerCombine` | `Parallaxer/Combine` |
+| SwiftUI modifier | `ParallaxerSwiftUI` | `Parallaxer/SwiftUI` |
+
+**Swift Package Manager** requires Swift tools 5.9 and targets macOS 10.15 or iOS 13 and later. Add [this repository](https://github.com/Parallaxer/Parallaxer.git) as a package dependency. Select `Parallaxer` and any adapters your target needs, then import the corresponding modules.
+
+**[CocoaPods](https://github.com/CocoaPods/CocoaPods)** uses Swift 5 and a single `import Parallaxer` for all subspecs. Base and RxSwift support iOS 10 and later. Combine and SwiftUI require iOS 13 or later. The default pod includes Base and RxSwift.
+
+```ruby
 use_frameworks!
 pod 'Parallaxer'
 ```
 
 ## Overview
 
-Parallaxer makes it easy to establish relationships between changing values in your application; 
-use it to build delightful animations and tight controller interactions.
+A `ParallaxTransform` combines a `ParallaxInterval` with a position. Position 0 marks the start and 1 marks the end. Positions outside that range extrapolate. For example, on a 12-mile journey, mile 6 gives position 0.5 and mile 15 gives 1.25.
 
-### Example use-cases
+An interval's `from` and `to` endpoints can run in either direction. Equal endpoints throw `ParallaxError.zeroLengthInterval`. For floating-point inputs from 0 to 1, use `.unit`.
 
-- Slow moving backdrops in a side scrolling video game.
-- Hour, minute and second hands on an analog watch. 
-- A download progress indicator.
-- Analog joystick controller interactions.
+Each operation returns a new transform.
 
-### Parallax Transform: 
+- `relate(to:)` keeps the position and changes the destination interval. The destination can have a different value type.
+- `morph(with:)` applies a `PositionCurve` to the position and keeps the interval.
+- `focus(on:)` recomputes the position on a new interval in the original units. Scalars retain their value within floating-point precision. Points project onto the destination line.
 
-```Swift
-struct ParallaxTransform {
-    let interval: ParallaxInterval
-    let position: Double
-}
-```
-
-A parallax transform consists of two things: an *interval*, over which change is expected to occur,
-and a *position*, a number between [0, 1], which serves as a reference point on that interval.
-
-During your daily commute, you leave your home, hop on some form of transportation and eventually 
-arrive at work. Along the way, you'll pass by various landmarks that you've seen dozens of times before, 
-which give you a sense of where you are in relation to your home and the office.
-
-If you modeled your commute as a parallax transform, its interval might be [0 miles, 12 miles] and its 
-position would then indicate where you are in relation to your journey.
-
-As you leave your home, the transform's position is 0, and when you reach the office, the position is 1. 
-Each landmark along your commute is represented by a different position between 0 and 1.
-
-Parallax operators alter a transform's interval and/or its position. Each operation results 
-in a new transform which preserves some property of the original.
-
-#### Operators:
-
-- `relate(to: ParallaxInterval)`
-    - Alter the interval of the receiving transform, preserving its position.
-- `morph(with: PositionCurve)`
-    - Alter the position of the receiving transform, preserving its interval.
-- `focus(on: ParallaxInterval)`
-    - Alter both the interval and position of the receiving transform, preserving its parallax value.
-    
-### `ParallaxInterval`:
-
-```Swift
-struct ParallaxInterval {
-    let from: ValueType
-    let to: ValueType
-}
-```
-
-A parallax interval is a bidirectional interval with boundaries such that `from != to`; it specifies 
-the interval over which change is expected to occur.
-
-### `PositionCurve`:
-
-A position curve affects how a position changes over the unit interval: [0, 1].
+Call `parallaxValue()` to read the resulting value, or reuse the transform's `progress` to drive multiple outputs.
 
 ## Usage
 
-When envisioning a parallax effect, it helps to "think in terms of intervals":
-  - What values are changing, how are they related?
-  - For each changing value, what interval best represents the boundary of that change?
+### Mapping a scroll offset
 
-### Example - Custom scroll indicator
+Take the content height, viewport height and adjusted top and bottom insets from one layout snapshot. Pass the vertical content offset as `offset` and the indicator height as `indicator`. Use the result as the indicator's center in viewport coordinates. Clamping keeps it fully visible during overscroll. Hide it if the function returns `nil`, for example when there is no room to scroll.
 
-Let's add a custom scroll indicator to a vertical-scrolling `UIScrollView`. The scroll indicator 
-shall be rendered with a `UIImageView`, and it shall move up and down in relation to the scroll view's
-content offset.
+```swift
+import CoreGraphics
+import Parallaxer
 
-How might we accomplish this with Parallaxer?
-
-#### What values are changing, how are they related?
-
-There are two changing values worth noting:
-1) `UIScrollView.contentOffset` - Whenever the user slides their finger up or down on the scroll view, 
-the view's content offset changes accordingly.
-2) `UIImageView.center` - As the scroll view's content offset changes, so too shall the vertical position 
-of the scroll indicator.
-
-#### What interval best represents the boundary of that change?
-
-1) The maximum scrollable distance allowed by a scroll view is a function of its content size and frame size. 
-We can calculate `scrollingInterval` like so:
-    ```Swift
-    let maxScrollDistanceY = scrollView.contentSize.height - scrollView.frame.height
-    let scrollingInterval = ParallaxInterval(from: 0, to: maxScrollDistanceY)
-    ```
-2) The scroll indicator shall travel up and down the full height of the scroll view's frame; this is straight-forward:
-    ```Swift
-    let indicatorInterval = ParallaxInterval(from: 0, to: scrollView.frame.height)
-    ```
-
-#### Finally, relate these intervals to each other using transform operations:
-
-Whenever scrolling occurs, the indicator's position on the screen needs to change; `ParallaxTransform` can 
-help with that.
-```Swift
-// Create a transform representing the content offset of the scroll view.
-let scrollingTransform = ParallaxTransform(
-    interval: scrollingInterval,
-    parallaxValue: scrollView.contentOffset.y)
-
-// Relate the scrolling transform to the indicator's position.
-let indicatorTransform = scrollingTransform
-    .relate(to: indicatorInterval)
-```
-
-#### Tie it all together:
-Using Parallaxer's RxSwift extensions, we can set all of this up declaratively in our view controller's `viewDidLoad()` 
-method. 
-
-```Swift
-override func viewDidLoad() {
-    super.viewDidLoad()
-
-    // Set up views, layout, etc.
-    ...
-
-    // Calculate the scrolling interval, over which scrolling can occur.
-    let maxScrollDistanceY = scrollView.contentSize.height - scrollView.frame.height
-    let scrollingInterval = ParallaxInterval(from: 0, to: maxScrollDistanceY)
-
-    // Create a transform representing the content offset of the scroll view.
-    let scrollingTransform = scrollView.rx.contentOffset
-        .map { return $0.y }
-        .parallax(over: scrollingInterval)
-
-    // Determine the indicator interval, over which the indicator can move.
-    let indicatorInterval = ParallaxInterval(from: 0, to: scrollView.frame.height)
-
-    // Relate the scrolling transform to the indicator.
-    let indicatorTransform = scrollingTransform
-        .parallaxRelate(to: indicatorInterval)
-
-    // Finally, bind the indicator parallax value to the image view's center point.
-    indicatorTransform
-        .parallaxValue()
-        .subscribe(onNext: { [weak self] positionY in
-            guard let self = self else {
-                return
-            }
-            self.indicatorImageView.center = CGPoint(
-                x: self.scrollIndicator.center.x
-                y: positionY)
-        }
-        .disposed(by: disposeBag)
+func indicatorY(offset: CGFloat, content: CGFloat, height: CGFloat,
+                top: CGFloat, bottom: CGFloat, indicator: CGFloat) -> CGFloat? {
+    let start = -top
+    let end = content - height + bottom
+    guard [offset, start, end, height, indicator].allSatisfy({ $0.isFinite }),
+          end > start, height >= indicator, indicator >= 0,
+          let bounds = try? ParallaxInterval(from: start, to: end) else { return nil }
+    return ParallaxTransform(interval: bounds, parallaxValue: offset).progress
+        .morph(with: .clampToUnitInterval)
+        .value(from: indicator / 2, to: height - indicator / 2)
 }
 ```
-Note: This example uses a few standard `RxSwift`/`RxCocoa` functions, such as `map()`, `subscribe(onNext:)` and `disposed(by:)`. Please see the 
-[RxSwift documentation](https://github.com/ReactiveX/RxSwift) if you have a question about those.
+
+### Composing motion
+
+Use `progress.window(active)` to express progress within a `ParallaxInterval<Double>` in progress coordinates. A window from 0.25 to 0.75 maps the middle half of the motion to 0 through 1. Windows can nest or run backward and extrapolate by default.
+
+Apply curves in call order with `morph(with:)`. Clamp before easing to pin overscroll to the endpoints. Choose `.wrap` for repeating motion, `.mirror` for alternating travel and `.reverse` to invert progress. Use `value(from:to:)` to interpolate a scalar, point or custom `Parallaxable` value. Equal output endpoints produce a constant value.
+
+In SwiftUI, `parallaxEffect(progress:content:)` evaluates the mapping at each intermediate position as SwiftUI animates the input.
+
+### Responding to changes with RxSwift or Combine
+
+Pass a fixed interval to `parallax(over:)` for one output per input. The same choice between a fixed setting and a stream applies to `parallaxRelate(to:)`, `parallaxMorph(with:)` and `parallaxFocus(on:)`.
+
+Dynamic operators subscribe to the setting first. They wait for both streams to emit, then recompute on changes to either using the latest pair, subject to Combine demand. If both streams replay synchronously, each input uses the final synchronous setting. Send a single stream of paired snapshots when every pair matters.
+
+Use `parallax(whenAvailable:)` with a stream of optional intervals for temporary gaps in layout. Send `nil` to invalidate the old bounds. Once an input exists, unavailable bounds yield `nil` on each update. The next valid interval recomputes from the latest input immediately. A failure still ends the stream, including equal endpoints supplied to the strict `.interval(from:to:)` factory.
 
 ### [PhotoBook](https://github.com/Parallaxer/PhotoBook) example project
 

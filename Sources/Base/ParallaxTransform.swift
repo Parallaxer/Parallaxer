@@ -1,29 +1,17 @@
-/// A parallax transform is the result of one or more parallax operations, which can be performed using any of
-/// the following operators:
-///   - `relate(to:)`
-///   - `morph(with:)`
-///   - `focus(on:)`
-///
-/// A parallax transform can be converted back into a value suitable for the user interface with the
-/// following operator:
-///   - `parallaxValue()`
+/// A position on a typed interval. Use `parallaxValue()` to read the value at that position.
 public struct ParallaxTransform<ValueType: Parallaxable>: Equatable {
 
     /// An interval denoting the bounds of the transform.
     public let interval: ParallaxInterval<ValueType>
 
-    /// A point on the unit interval, [0, 1], which refers to a value on `interval`. (0 refers to the
-    /// beginning of the interval and 1 refers to the end.)
-    ///
-    /// A position may be less than 0 or greater than 1 if it refers to a value outside the bounds of
-    /// `interval`.
+    /// Position 0 marks the start and 1 marks the end. Positions outside that range extrapolate.
     public let position: Double
 
-    /// Initialize a parallax transform with an interval denoting its bounds, and a value to which its unit
-    /// position shall refer.
+    /// Compute the position of a value relative to an interval.
+    /// For `CGPoint`, this projects the input onto the line through the endpoints.
     ///
-    /// - Parameter interval:       The interval on which change is expected to occur.
-    /// - Parameter parallaxValue:  A value to which the transform's position shall refer.
+    /// - Parameter interval: The interval that defines the start and end positions.
+    /// - Parameter parallaxValue: The value to locate.
     public init(interval: ParallaxInterval<ValueType>, parallaxValue: ValueType) {
         self.interval = interval
         self.position = interval.position(forValue: parallaxValue)
@@ -31,7 +19,7 @@ public struct ParallaxTransform<ValueType: Parallaxable>: Equatable {
 
     /// Internal initializer.
     /// - Parameter interval: The interval on which change is expected to occur.
-    /// - Parameter position: A number between [0, 1] denoting a value on `interval`.
+    /// - Parameter position: The position relative to `interval`, including extrapolated positions.
     init(interval: ParallaxInterval<ValueType>, position: Double) {
         self.interval = interval
         self.position = position
@@ -40,46 +28,24 @@ public struct ParallaxTransform<ValueType: Parallaxable>: Equatable {
 
 extension ParallaxTransform {
 
-    /// A value on the receiver's `interval`, as indicated by its `position`.
-    ///
-    /// By default, values are not strictly bounded by the transform interval; if that behavior is desired,
-    /// first apply a clamp operation:
-    /// ```
-    /// morph(with: .clampToUnitInterval)
-    /// ```
-    /// - Returns: A value on the receiver's transform interval, suitable for the user interface.
+    /// Read the value at the current position, extrapolating outside the interval.
+    /// Use `morph(with: .clampToUnitInterval)` first to limit positions to 0 through 1.
     public func parallaxValue() -> ValueType {
         return interval.value(atPosition: position)
     }
 
-    /// Transform the receiver such that the resulting value is proportional to the given `newInterval`, and
-    /// is of type `ResultValueType`.
+    /// Keep the position and map it to a destination interval of any `Parallaxable` type.
     ///
-    /// # Resulting transform characteristics:
-    ///   - The interval is the given `newInterval`.
-    ///   - The receiver's position is preserved.
-    ///   - `parallaxValue` is relative to the receiver's position, but on the given `newInterval`, and
-    ///   is of type, `ResultValueType`.
+    /// Mapping `Double` 3 on [0, 3] to [0, 6] gives `CGFloat` 6 at the same position, 1.
     ///
-    /// # Ex: Relate values from a Double-typed interval [0, 3], to a CGFloat-typed interval, [0, 6]:
-    ///     // receiving transform:
-    ///     //   [0                 3]                      receiver's interval: [0, 3]
-    ///     //    0       .5       (1)                      receiver's position: 1
-    ///     //    0     1     2    (3)    4                 receiver's value: 3
     ///     let receiver = ParallaxTransform(
-    ///         interval: ParallaxInterval(from: 0, to: 3)!,
-    ///         value: 3)
-    ///
-    ///     // resulting transform:
-    ///     //   [0                                    6]   result interval: [0, 6]
-    ///     //    0                .5                 (1)   result position: 1 (unchanged)
-    ///     //    0     1     2     3     4      5    (6)   result value: 6
+    ///         interval: try ParallaxInterval<Double>(from: 0, to: 3),
+    ///         parallaxValue: 3)
     ///     let result = receiver
-    ///         .relate(to: ParallaxInterval<CGFloat>(from: 0, to: 6)!)
+    ///         .relate(to: try ParallaxInterval<CGFloat>(from: 0, to: 6))
     ///
-    /// - Parameter newInterval: The interval of the resulting transform.
-    /// - Returns: A new parallax transform, with a `parallaxValue` relative to the receiver's position,
-    ///  but on the given `newInterval`, and of type, `ResultValueType`.
+    /// - Parameter newInterval: The destination interval.
+    /// - Returns: A transform on `newInterval` with the original position.
     public func relate<ResultValueType>(
         to newInterval: ParallaxInterval<ResultValueType>)
         -> ParallaxTransform<ResultValueType>
@@ -87,65 +53,37 @@ extension ParallaxTransform {
         return ParallaxTransform<ResultValueType>(interval: newInterval, position: position)
     }
 
-    /// Transform the receiver such that the resulting position respects the given `curve` function.
+    /// Apply a curve to the position while keeping the interval.
     ///
-    /// # Resulting transform characteristics:
-    ///   - The receiver's interval is preserved.
-    ///   - The position has changed in accordance with the curve function.
-    ///   - `parallaxValue` is relative to the new position, on the receiver's interval.
+    /// Clamping 4 on [0, 3] changes the position from 4/3 to 1 and the value from 4 to 3.
     ///
-    /// # Ex: Morph such that values are clamped to interval, [0, 3]:
-    ///     // receiving transform:
-    ///     //        [1           3]           receiver's interval: [1, 3]
-    ///     //  ...    0    .5     1  (1.5)     receiver's position: 1.5
-    ///     //   0     1     2     3    (4)     receiver's value: 4
     ///     let receiver = ParallaxTransform(
-    ///         interval: ParallaxInterval(from: 0, to: 3)!,
-    ///         value: 4)
-    ///
-    ///     // resulting transform:
-    ///     //        [1           3]           result interval: [1, 3] (unchanged)
-    ///     //        >0    .5    (1)<  1.5     result position: 1
-    ///     //   0    >1     2    (3)<   4      result value: 3
+    ///         interval: try ParallaxInterval<Double>(from: 0, to: 3),
+    ///         parallaxValue: 4)
     ///     let result = receiver
     ///         .morph(with: .clampToUnitInterval)
     ///
-    /// - Parameter curve: The curve with which to alter the receiver's position.
-    /// - Returns: A new parallax transform, with the receiver's position transformed by the given
-    /// `curve` function; the resulting `parallaxValue` is relative to this new position, on the
-    /// receiver's interval.
+    /// - Parameter curve: The curve to apply to the position.
+    /// - Returns: A transform on the original interval with the curve applied.
     public func morph(with curve: PositionCurve) -> ParallaxTransform<ValueType> {
         let transformedPosition = curve.transform(position: position)
         return ParallaxTransform(interval: interval, position: transformedPosition)
     }
 
-    /// Transform the receiver such that the resulting position reflects progress over a portion of the
-    /// receiver's interval, given by `subinterval`.
+    /// Recompute the position on a new interval in the original units.
+    /// A scalar retains its value within floating-point precision. A `CGPoint` projects
+    /// onto the new line, so the resulting point can change.
     ///
-    /// # Resulting transform characteristics:
-    ///   - The interval is `subinterval`.
-    ///   - The position has changed such that the receiver's `parallaxValue` is preserved.
-    ///   - The receiver's `parallaxValue` is preserved.
+    /// Focusing 1 on [0, 4] onto [2, 4] changes the position from 0.25 to −0.5.
     ///
-    /// # Ex: Focus the subinterval, [2, 4]:
-    ///     // receiving transform:
-    ///     //   [0                       4]   receiver's interval: [0, 4]
-    ///     //   [0    .25   .5    .75    1]   receiver's position: .25
-    ///     //    0    (1)    2     3     4    receiver's value: 1
     ///     let receiver = ParallaxTransform(
-    ///         interval: ParallaxInterval(from: 0, to: 4)!,
-    ///         value: 1)
-    ///
-    ///     // resulting transform:
-    ///     //               [2           4]   `subinterval`: [2, 4]
-    ///     //   -1   -.5     0    .5     1    result position: -.5
-    ///     //    0    (1)    2     3     4    result value: 1 (unchanged)
+    ///         interval: try ParallaxInterval<Double>(from: 0, to: 4),
+    ///         parallaxValue: 1)
     ///     let result = receiver
-    ///         .changeIntervalAndPreserveValue(ParallaxInterval(from: 2, to: 4)!)
+    ///         .focus(on: try ParallaxInterval(from: 2, to: 4))
     ///
-    /// - Parameter subinterval: The interval of the resulting transform.
-    /// - Returns: A new parallax transform which maps the receiver's `parallaxValue` to the same value, but
-    /// on the given `subinterval`.
+    /// - Parameter subinterval: The interval on which to locate the current value.
+    /// - Returns: A transform whose position is relative to `subinterval`.
     public func focus(
         on subinterval: ParallaxInterval<ValueType>)
         -> ParallaxTransform<ValueType>

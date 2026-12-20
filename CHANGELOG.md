@@ -1,16 +1,19 @@
 # Master
 
-### Breaking
+### Compatibility
 
-- None
+- Dynamic RxSwift and Combine operators subscribe to configuration first. When both streams emit synchronously on subscription, each input now uses the final synchronous setting. Some operators previously applied every setting to the last input. Send one stream of paired snapshots if every pair matters.
+- The Combine interval factory is defined on `AnyPublisher`. If you used `P.interval(from:to:)` on a generic `Publisher` in the earlier Combine implementation, use `.interval(from:to:)` where Swift can infer the type or qualify it with `AnyPublisher<ParallaxInterval<Double>, ParallaxError>` for a `Double` input.
 
 ### Enhancements
 
-- None
+- Add SwiftPM products for Base, RxSwift, Combine and SwiftUI, with optional Combine and SwiftUI subspecs for CocoaPods.
+- Support fixed settings and temporary interval unavailability in RxSwift and Combine.
+- Add progress windows, direct interpolation, unit intervals and explicit wrap, mirror and reverse curves.
 
 ### Bug Fixes
 
-- None
+- Preserve synchronous inputs when configuration is immediately available.
 
 # 4.0.0
 

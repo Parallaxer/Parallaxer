@@ -5,14 +5,10 @@ import RxSwift
 
 extension ObservableType {
 
-    /// A value on the receiver's `interval`, as indicated by its `position`.
+    /// Read the value of each transform, including extrapolated values.
+    /// Use `parallaxMorph(with: .just(.clampToUnitInterval))` first to limit positions to 0 through 1.
     ///
-    /// By default, values are not strictly bounded by the transform interval; if that behavior is desired,
-    /// first apply a clamp operation:
-    /// ```
-    /// parallaxMorph(.just(.clampToUnitInterval))
-    /// ```
-    /// - Returns: A value on the receiver's transform interval, suitable for the user interface.
+    /// - Returns: An observable that emits one value per transform.
     public func parallaxValue<ValueType>() -> Observable<ValueType>
         where Element == ParallaxTransform<ValueType>
     {
@@ -21,36 +17,20 @@ extension ObservableType {
         }
     }
 
-    /// Transform the receiver such that the resulting value is proportional to the given `newInterval`, and
-    /// is of type `ResultValueType`.
+    /// Keep the position and map it to a destination interval of any `Parallaxable` type.
     ///
-    /// Subscribes to `newInterval` first. Once both streams have emitted, each interval or transform
-    /// produces a result using the latest value from the other stream.
+    /// Subscribes to `newInterval` first. Once both streams have emitted, each update
+    /// uses the latest value from the other stream.
     ///
-    /// # Resulting transform characteristics:
-    ///   - The interval is the given `newInterval`.
-    ///   - The receiver's position is preserved.
-    ///   - `parallaxValue` is relative to the receiver's position, but on the given `newInterval`, and
-    ///     is of type, `ResultValueType`.
+    /// Mapping `Double` 3 on [0, 3] to [0, 6] gives `CGFloat` 6 at the same position, 1.
     ///
-    /// # Ex: Relate values from a Double-typed interval [0, 3], to a CGFloat-typed interval, [0, 6]:
-    ///     // receiving transform:
-    ///     //   [0                 3]                      receiver's interval: [0, 3]
-    ///     //    0       .5       (1)                      receiver's position: 1
-    ///     //    0     1     2    (3)    4                 receiver's value: 3
     ///     let receiver = Observable<Double>.just(3)
     ///         .parallax(over: .interval(from: 0, to: 3))
-    ///
-    ///     // resulting transform:
-    ///     //   [0                                    6]   result interval: [0, 6]
-    ///     //    0                .5                 (1)   result position: 1 (unchanged)
-    ///     //    0     1     2     3     4      5    (6)   result value: 6
     ///     let result = receiver
     ///         .parallaxRelate(to: ParallaxInterval<CGFloat>.rx.interval(from: 0, to: 6))
     ///
-    /// - Parameter newInterval: The interval of the resulting transform.
-    /// - Returns: A new parallax transform, with a `parallaxValue` relative to the receiver's position,
-    ///  but on the given `newInterval`, and of type, `ResultValueType`.
+    /// - Parameter newInterval: The stream of destination intervals.
+    /// - Returns: An observable of transforms at the latest position on the latest destination.
     public func parallaxRelate<ValueType, ResultValueType>(
         to newInterval: Observable<ParallaxInterval<ResultValueType>>)
         -> Observable<ParallaxTransform<ResultValueType>>
@@ -63,35 +43,20 @@ extension ObservableType {
             }
     }
 
-    /// Transform the receiver such that the resulting position respects the given `curve` function.
+    /// Apply a curve to the position while keeping the interval.
     ///
-    /// Subscribes to `curve` first. Once both streams have emitted, each curve or transform
-    /// produces a result using the latest value from the other stream.
+    /// Subscribes to `curve` first. Once both streams have emitted, each update
+    /// uses the latest value from the other stream.
     ///
-    /// # Resulting transform characteristics:
-    ///   - The receiver's interval is preserved.
-    ///   - The position has changed in accordance with the curve function.
-    ///   - `parallaxValue` is relative to the new position, on the receiver's interval.
+    /// Clamping 4 on [0, 3] changes the position from 4/3 to 1 and the value from 4 to 3.
     ///
-    /// # Ex: Morph such that values are clamped to interval, [0, 3]:
-    ///     // receiving transform:
-    ///     //        [1           3]           receiver's interval: [1, 3]
-    ///     //  ...    0    .5     1  (1.5)     receiver's position: 1.5
-    ///     //   0     1     2     3    (4)     receiver's value: 4
     ///     let receiver = Observable<Double>.just(4)
     ///         .parallax(over: .interval(from: 0, to: 3))
-    ///
-    ///     // resulting transform:
-    ///     //        [1           3]           result interval: [1, 3] (unchanged)
-    ///     //        >0    .5    (1)<  1.5     result position: 1
-    ///     //   0    >1     2    (3)<   4      result value: 3
     ///     let result = receiver
     ///         .parallaxMorph(with: .just(.clampToUnitInterval))
     ///
-    /// - Parameter curve: The curve with which to alter the receiver's position.
-    /// - Returns: A new parallax transform, with the receiver's position transformed by the given
-    /// `curve` function; the resulting `parallaxValue` is relative to this new position, on the
-    /// receiver's interval.
+    /// - Parameter curve: The stream of position curves.
+    /// - Returns: An observable of transforms with the latest curve applied.
     public func parallaxMorph<ValueType>(
         with curve: Observable<PositionCurve>)
         -> Observable<ParallaxTransform<ValueType>>
@@ -104,35 +69,22 @@ extension ObservableType {
             }
     }
 
-    /// Transform the receiver such that the resulting position reflects progress over a portion of the
-    /// receiver's interval, given by `subinterval`.
+    /// Recompute the position on a new interval in the original units.
+    /// A scalar retains its value within floating-point precision. A `CGPoint` projects
+    /// onto the new line, so the resulting point can change.
     ///
-    /// Subscribes to `subinterval` first. Once both streams have emitted, each subinterval or transform
-    /// produces a result using the latest value from the other stream.
+    /// Subscribes to `subinterval` first. Once both streams have emitted, each update
+    /// uses the latest value from the other stream.
     ///
-    /// # Resulting transform characteristics:
-    ///   - The interval is `subinterval`.
-    ///   - The position has changed such that the receiver's `parallaxValue` is preserved.
-    ///   - The receiver's `parallaxValue` is preserved.
+    /// Focusing 1 on [0, 4] onto [2, 4] changes the position from 0.25 to −0.5.
     ///
-    /// # Ex: Focus the subinterval, [2, 4]:
-    ///     // receiving transform:
-    ///     //   [0                       4]   receiver's interval: [0, 4]
-    ///     //   [0    .25   .5    .75    1]   receiver's position: .25
-    ///     //    0    (1)    2     3     4    receiver's value: 1
     ///     let receiver = Observable<Double>.just(1)
     ///         .parallax(over: .interval(from: 0, to: 4))
-    ///
-    ///     // resulting transform:
-    ///     //               [2           4]   `subinterval`: [2, 4]
-    ///     //   -1   -.5     0    .5     1    result position: -.5
-    ///     //    0    (1)    2     3     4    result value: 1 (unchanged)
     ///     let result = receiver
     ///         .parallaxFocus(on: .interval(from: 2, to: 4))
     ///
-    /// - Parameter subinterval: The interval of the resulting transform.
-    /// - Returns: A new parallax transform which maps the receiver's `parallaxValue` to the same value, but
-    /// on the given `subinterval`.
+    /// - Parameter subinterval: The stream of intervals in the original units.
+    /// - Returns: An observable of transforms with positions recomputed on the latest interval.
     public func parallaxFocus<ValueType>(
         on subinterval: Observable<ParallaxInterval<ValueType>>)
         -> Observable<ParallaxTransform<ValueType>>
