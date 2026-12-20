@@ -108,6 +108,18 @@ extension ParallaxableTests {
                                         from: .zero, to: CGPoint(x: 0, y: 2 * width)), 0.5)
     }
 
+    func testIntegerProjectionsWrapAtTheSeamOnUnequalAxes() throws {
+        for (end, point, expected) in [
+            (CGPoint(x: 5, y: 4), CGPoint(x: 15, y: 12), 3.0),
+            (CGPoint(x: 5, y: 2), CGPoint(x: 1, y: 12), 1.0)
+        ] {
+            let bounds = try XCTUnwrap(ParallaxInterval(from: CGPoint.zero, to: end))
+            let mapped = ParallaxTransform(interval: bounds, parallaxValue: point)
+            XCTAssertEqual(mapped.position, expected)
+            XCTAssertEqual(mapped.morph(with: .wrap).position, 0)
+        }
+    }
+
     func testLargePerpendicularTermsCancelBeforeDividingByAShortSpan() {
         let far = CGFloat.greatestFiniteMagnitude
         let end = CGPoint(x: 0.25, y: 0.25)
