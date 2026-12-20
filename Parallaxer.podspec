@@ -30,4 +30,11 @@ Pod::Spec.new do |s|
     ss.dependency "Parallaxer/Base"
     ss.source_files = "Sources/Combine/**/*.swift"
   end
+
+  ### SwiftUI integration
+  s.subspec "SwiftUI" do |ss|
+    ss.ios.deployment_target = "13.0"
+    ss.dependency "Parallaxer/Base"
+    ss.source_files = "Sources/SwiftUI/**/*.swift"
+  end
 end
