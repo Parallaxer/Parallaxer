@@ -1,9 +1,13 @@
 # Master
 
+### Breaking changes for the next major release (unreleased)
+
+- `ParallaxInterval.init?(from:to:)` returns `nil` for equal endpoints. This breaks source and binary compatibility even for valid bounds. Remove `try`, bind fixed intervals once or use `.unit`, and rebuild dependents. For constant outputs, pass the equal endpoints to `progress.value(from:to:)`.
+- Remove `ParallaxError` and all six `interval(from:to:)` factories, two overloads each on `ParallaxInterval.rx`, `ObservableType` and `AnyPublisher`. For temporary gaps, `map` measurements to optional intervals and pass them to `parallax(whenAvailable:)`. To stop on invalid bounds, raise an application error during validation. See the [migration guide](docs/migration/failable-intervals.md).
+
 ### Compatibility
 
 - Dynamic RxSwift and Combine operators subscribe to configuration first. When both streams emit synchronously on subscription, each input now uses the final synchronous setting. Some operators previously applied every setting to the last input. Send one stream of paired snapshots if every pair matters.
-- The Combine interval factory is defined on `AnyPublisher`. If you used `P.interval(from:to:)` on a generic `Publisher` in the earlier Combine implementation, use `.interval(from:to:)` where Swift can infer the type or qualify it with `AnyPublisher<ParallaxInterval<Double>, ParallaxError>` for a `Double` input.
 
 ### Enhancements
 
@@ -14,6 +18,7 @@
 ### Bug Fixes
 
 - Preserve synchronous inputs when configuration is immediately available.
+- Keep each Visualizer row in sync with one input sample. The cursor hides when space is insufficient, centers at an exact fit and reappears on resize without a new input.
 
 # 4.0.0
 

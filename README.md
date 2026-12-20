@@ -2,6 +2,8 @@
 
 Map a changing value to coordinated effects in Swift. One scroll offset can control a toolbar's height, a backdrop's position and a title's opacity.
 
+**Next major release (unreleased)** — Interval construction is now failable. This checkout removes `ParallaxError` and all six RxSwift and Combine interval factories. These changes break source and binary compatibility. [Migrate your calls](docs/migration/failable-intervals.md) and rebuild dependents.
+
 ## Installation
 
 ### Choosing a product
@@ -13,20 +15,31 @@ Map a changing value to coordinated effects in Swift. One scroll offset can cont
 | Combine operators | `ParallaxerCombine` | `Parallaxer/Combine` |
 | SwiftUI modifier | `ParallaxerSwiftUI` | `Parallaxer/SwiftUI` |
 
-**Swift Package Manager** requires Swift tools 5.9 and targets macOS 10.15 or iOS 13 and later. Add [this repository](https://github.com/Parallaxer/Parallaxer.git) as a package dependency. Select `Parallaxer` and any adapters your target needs, then import the corresponding modules.
+**Swift Package Manager** requires Swift tools 5.9 and targets macOS 10.15 or iOS 13 and later. Add a checkout of [this repository](https://github.com/Parallaxer/Parallaxer.git) as a local package. Select `Parallaxer` and any adapters your target needs. The examples use SwiftPM imports.
 
-**[CocoaPods](https://github.com/CocoaPods/CocoaPods)** uses Swift 5 and a single `import Parallaxer` for all subspecs. Base and RxSwift support iOS 10 and later. Combine and SwiftUI require iOS 13 or later. The default pod includes Base and RxSwift.
+**[CocoaPods](https://github.com/CocoaPods/CocoaPods)** uses Swift 5 and a single `import Parallaxer` for all subspecs. Omit the adapter imports and keep the framework imports such as `import RxSwift`. Base and RxSwift support iOS 10 and later. Combine and SwiftUI require iOS 13 or later. The default pod includes Base and RxSwift. Adjust the path to your checkout.
 
 ```ruby
 use_frameworks!
-pod 'Parallaxer'
+pod 'Parallaxer', :path => '../Parallaxer'
 ```
 
 ## Overview
 
 A `ParallaxTransform` combines a `ParallaxInterval` with a position. Position 0 marks the start and 1 marks the end. Positions outside that range extrapolate. For example, on a 12-mile journey, mile 6 gives position 0.5 and mile 15 gives 1.25.
 
-An interval's `from` and `to` endpoints can run in either direction. Equal endpoints throw `ParallaxError.zeroLengthInterval`. For floating-point inputs from 0 to 1, use `.unit`.
+`ParallaxInterval(from:to:)` accepts endpoints in either direction and returns `nil` only when they compare equal. Remove `try` or `try?` and bind fixed bounds once. For floating-point inputs from 0 to 1, use the nonoptional `.unit`.
+
+```swift
+import Parallaxer
+
+if let route = ParallaxInterval(from: 0.0, to: 12.0) {
+    for mile in [6.0, 15.0] {
+        let trip = ParallaxTransform(interval: route, parallaxValue: mile)
+        print(trip.position) // 0.5, then 1.25
+    }
+}
+```
 
 Each operation returns a new transform.
 
@@ -40,7 +53,9 @@ Call `parallaxValue()` to read the resulting value, or reuse the transform's `pr
 
 ### Mapping a scroll offset
 
-Take the content height, viewport height and adjusted top and bottom insets from one layout snapshot. Pass the vertical content offset as `offset` and the indicator height as `indicator`. Use the result as the indicator's center in viewport coordinates. Clamping keeps it fully visible during overscroll. Hide it if the function returns `nil`, for example when there is no room to scroll.
+Take the content height, viewport height and adjusted insets from one layout snapshot. Check measurements and derived values for finiteness. Even subtracting two finite endpoints can overflow.
+
+Pass the vertical content offset as `offset` and the indicator height as `indicator`. Use the result as the indicator's center in viewport coordinates. Clamping keeps it visible during overscroll. An indicator that fits exactly stays centered. Hide it on `nil`, for example when there is no room to scroll.
 
 ```swift
 import CoreGraphics
@@ -48,14 +63,19 @@ import Parallaxer
 
 func indicatorY(offset: CGFloat, content: CGFloat, height: CGFloat,
                 top: CGFloat, bottom: CGFloat, indicator: CGFloat) -> CGFloat? {
+    guard offset.isFinite, content.isFinite, height.isFinite,
+          top.isFinite, bottom.isFinite, indicator.isFinite,
+          height >= indicator, indicator >= 0 else { return nil }
     let start = -top
     let end = content - height + bottom
-    guard [offset, start, end, height, indicator].allSatisfy({ $0.isFinite }),
-          end > start, height >= indicator, indicator >= 0,
-          let bounds = try? ParallaxInterval(from: start, to: end) else { return nil }
-    return ParallaxTransform(interval: bounds, parallaxValue: offset).progress
-        .morph(with: .clampToUnitInterval)
-        .value(from: indicator / 2, to: height - indicator / 2)
+    guard end > start, (end - start).isFinite,
+          let bounds = ParallaxInterval(from: start, to: end) else { return nil }
+    let progress = ParallaxTransform(interval: bounds, parallaxValue: offset).progress
+    guard progress.position.isFinite else { return nil }
+    let half = indicator / 2
+    let travel = height - indicator
+    return progress.morph(with: .clampToUnitInterval)
+        .value(from: half, to: half + travel)
 }
 ```
 
@@ -71,9 +91,61 @@ In SwiftUI, `parallaxEffect(progress:content:)` evaluates the mapping at each in
 
 Pass a fixed interval to `parallax(over:)` for one output per input. The same choice between a fixed setting and a stream applies to `parallaxRelate(to:)`, `parallaxMorph(with:)` and `parallaxFocus(on:)`.
 
-Dynamic operators subscribe to the setting first. They wait for both streams to emit, then recompute on changes to either using the latest pair, subject to Combine demand. If both streams replay synchronously, each input uses the final synchronous setting. Send a single stream of paired snapshots when every pair matters.
+Dynamic operators subscribe to the setting first. They wait for both streams to emit, then recompute on changes to either using the latest pair. If both streams replay synchronously, each input uses the final synchronous setting. Publish bounds, focus and destinations from the same layout pass together in one snapshot.
 
-Use `parallax(whenAvailable:)` with a stream of optional intervals for temporary gaps in layout. Send `nil` to invalidate the old bounds. Once an input exists, unavailable bounds yield `nil` on each update. The next valid interval recomputes from the latest input immediately. A failure still ends the stream, including equal endpoints supplied to the strict `.interval(from:to:)` factory.
+### Recovering when bounds disappear
+
+Use `map` to send optional intervals to `parallax(whenAvailable:)`. A delivered `nil` clears the old bounds. Filtering it out with `compactMap` leaves stale bounds in use. Once input arrives, each update during the gap yields `nil`. When bounds return, the operator reuses the latest input immediately.
+
+Both examples send the input 20 once. The live width changes produce positions `[0.2, nil, 0.1]`.
+
+```swift
+import Parallaxer
+import ParallaxerRxSwift
+import RxSwift
+
+let widths = PublishSubject<Double>()
+let bounds = widths.map { ParallaxInterval(from: 0.0, to: $0) }
+let subscription = Observable.just(20.0).parallax(whenAvailable: bounds)
+    .subscribe(onNext: { print($0?.position as Any) })
+[100.0, 0, 200].forEach(widths.onNext)
+subscription.dispose()
+```
+
+```swift
+import Combine
+import Parallaxer
+import ParallaxerCombine
+
+let sizes = PassthroughSubject<Double, Never>()
+let intervals = sizes.map { ParallaxInterval(from: 0.0, to: $0) }
+let token = Just(20.0).parallax(whenAvailable: intervals)
+    .sink { print($0?.position as Any) }
+[100.0, 0, 200].forEach(sizes.send)
+token.cancel()
+```
+
+Upstream errors still end the stream. Two infallible Combine publishers keep the failure type `Never`. Combine's usual demand rules apply. A `PassthroughSubject` can drop a `nil` sent without demand. If every invalidation matters, maintain demand or send a complete snapshot with each input.
+
+### Rejecting invalid configuration
+
+If invalid bounds must stop processing, define an error in your app. For example, a calibration file might require a finite, nonzero span.
+
+```swift
+import Parallaxer
+
+enum CalibrationError: Error { case invalidBounds(Double, Double) }
+
+func calibration(_ start: Double, _ end: Double) throws -> ParallaxInterval<Double> {
+    guard (end - start).isFinite,
+          let bounds = ParallaxInterval(from: start, to: end) else {
+        throw CalibrationError.invalidBounds(start, end)
+    }
+    return bounds
+}
+```
+
+Use `ends.map { try calibration(0, $0) }` in RxSwift or `ends.tryMap { try calibration(0, $0) }` in Combine. Both terminate on the first invalid pair. Combine's `tryMap` changes the failure type to `Error`.
 
 ### [PhotoBook](https://github.com/Parallaxer/PhotoBook) example project
 
