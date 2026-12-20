@@ -220,3 +220,33 @@ extension CombineMappingTests {
         token.cancel()
     }
 }
+
+extension CombineMappingTests {
+    func testMixedFailureTypes() {
+        let chain = [0.0, 0.5, 1].publisher
+            .parallax(over: .interval(from: 0, to: 1))
+            .parallaxFocus(on: .interval(from: 0, to: 1))
+            .parallaxMorph(with: Just(.clampToUnitInterval).eraseToAnyPublisher())
+            .parallaxRelate(to: .interval(from: 0.0, to: 100))
+            .parallaxValue()
+        var output = [Double]()
+        var finished = false
+        let token = chain.sink(receiveCompletion: {
+            if case .finished = $0 { finished = true }
+        }, receiveValue: { output.append($0) })
+        XCTAssertEqual(output, [0, 50, 100])
+        XCTAssertTrue(finished)
+        token.cancel()
+
+        enum Fault: Error { case offline }
+        let config = PassthroughSubject<ParallaxInterval<Double>?, Fault>()
+        var failed = false
+        let other = Just(2.0).parallax(whenAvailable: config.eraseToAnyPublisher())
+            .sink(receiveCompletion: {
+                if case .failure(.offline) = $0 { failed = true }
+            }, receiveValue: { _ in XCTFail("No interval yet") })
+        config.send(completion: .failure(.offline))
+        XCTAssertTrue(failed)
+        other.cancel()
+    }
+}
