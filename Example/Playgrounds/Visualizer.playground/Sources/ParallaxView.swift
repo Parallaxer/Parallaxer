@@ -30,8 +30,9 @@ public final class ParallaxView: UIView {
         ])
     }
 
+    /// The playground constructs this view programmatically.
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        return nil
     }
 
     func addRow(title: String) -> ParallaxTransformView {
@@ -89,8 +90,9 @@ final class ParallaxTransformView: UIView {
         addSubview(cursorLabel)
     }
 
+    /// The playground constructs this view programmatically.
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        return nil
     }
 
     override var intrinsicContentSize: CGSize {

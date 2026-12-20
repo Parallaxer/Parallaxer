@@ -54,7 +54,8 @@ public final class InteractiveParallaxView: UIView {
         visualizer.bottomAnchor.constraint(equalTo: bottomAnchor).isActive = true
     }
 
+    /// The playground constructs this view programmatically.
     required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+        return nil
     }
 }

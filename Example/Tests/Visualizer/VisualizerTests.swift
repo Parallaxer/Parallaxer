@@ -201,3 +201,13 @@ extension VisualizerTests {
         XCTAssertTrue(completed)
     }
 }
+
+extension VisualizerTests {
+    @MainActor
+    func testProgrammaticViewsRejectDecodingWithoutTrapping() {
+        let coder = NSCoder()
+        XCTAssertNil(InteractiveParallaxView(coder: coder))
+        XCTAssertNil(ParallaxView(coder: coder))
+        XCTAssertNil(ParallaxTransformView(coder: coder))
+    }
+}
