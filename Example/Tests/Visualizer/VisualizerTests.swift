@@ -146,7 +146,7 @@ final class VisualizerTests: XCTestCase {
 
 extension VisualizerTests {
     @MainActor
-    func testCursorAndLabelFollowTheVisibleBoundsWhenTheOriginMoves() {
+    func testRulerCursorAndLabelFollowTheVisibleBoundsWhenTheOriginMoves() {
         let row = ParallaxTransformView(frame: CGRect(x: 0, y: 0, width: 105, height: 50))
         row.show(ParallaxTransform(interval: .unit, parallaxValue: 0.25))
         row.layoutIfNeeded()
@@ -154,6 +154,8 @@ extension VisualizerTests {
             row.bounds.origin = origin
             row.setNeedsLayout()
             row.layoutIfNeeded()
+            let rulerFrame = CGRect(x: origin.x, y: origin.y + 9, width: row.bounds.width, height: 2)
+            XCTAssertTrue(row.subviews.contains { $0.frame == rulerFrame }, "Expected ruler at \(rulerFrame)")
             XCTAssertEqual(row.cursorView.center.x, origin.x + 27.5)
             XCTAssertEqual(row.cursorView.frame.minY, origin.y)
             XCTAssertTrue(row.bounds.contains(row.cursorLabel.frame))
