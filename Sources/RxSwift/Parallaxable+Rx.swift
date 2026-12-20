@@ -8,6 +8,9 @@ extension ObservableType where Element: Parallaxable {
     /// Create a new parallax transform on the given `interval`, with the sequence's element as its
     /// `parallaxValue`.
     ///
+    /// Subscribes to `interval` first. Once both streams have emitted, each interval or input
+    /// produces a transform using the latest value from the other stream.
+    ///
     /// A parallax transform is the result of one or more parallax operations, which can be performed using
     /// any of the following operators:
     ///   - `parallaxRelate(to:)`
@@ -28,5 +31,13 @@ extension ObservableType where Element: Parallaxable {
         return Observable
             .combineLatest(interval, self)
             .map(ParallaxTransform.init(interval:parallaxValue:))
+    }
+}
+
+extension ObservableType where Element: Parallaxable {
+    /// Normalize each input using a fixed interval.
+    public func parallax(over interval: ParallaxInterval<Element>)
+        -> Observable<ParallaxTransform<Element>> {
+        map { ParallaxTransform(interval: interval, parallaxValue: $0) }
     }
 }

@@ -145,3 +145,23 @@ extension ObservableType {
             }
     }
 }
+
+extension ObservableType {
+    /// Keep progress on a fixed destination.
+    public func parallaxRelate<T, U>(to interval: ParallaxInterval<U>)
+        -> Observable<ParallaxTransform<U>> where Element == ParallaxTransform<T> {
+        map { $0.relate(to: interval) }
+    }
+
+    /// Apply the same curve to every input.
+    public func parallaxMorph<T>(with curve: PositionCurve)
+        -> Observable<Element> where Element == ParallaxTransform<T> {
+        map { $0.morph(with: curve) }
+    }
+
+    /// Recompute progress on a fixed interval in the original units.
+    public func parallaxFocus<T>(on interval: ParallaxInterval<T>)
+        -> Observable<Element> where Element == ParallaxTransform<T> {
+        map { $0.focus(on: interval) }
+    }
+}

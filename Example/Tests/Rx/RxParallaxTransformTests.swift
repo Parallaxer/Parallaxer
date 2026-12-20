@@ -259,3 +259,44 @@ extension RxParallaxTransformTests {
         XCTAssertEqual(values, [20, 100, 50])
     }
 }
+
+extension RxParallaxTransformTests {
+    func testFixedRxMapping() throws {
+        let unit = try ParallaxInterval<Double>(from: 0, to: 1)
+        let percent = try ParallaxInterval<Double>(from: 0, to: 100)
+        let input = [0.0, 0.5, 1]
+        let root = Observable.from(input).parallax(over: unit)
+        let focused = root.parallaxFocus(on: unit)
+        let clamped = root.parallaxMorph(with: .clampToUnitInterval)
+        let related = root.parallaxRelate(to: percent)
+        for stream in [root, focused, clamped] {
+            XCTAssertEqual(try stream.parallaxValue().toBlocking(timeout: 1).toArray(), input)
+        }
+        XCTAssertEqual(try related.parallaxValue().toBlocking(timeout: 1).toArray(), [0, 50, 100])
+
+        let replay = ReplaySubject<Double>.create(bufferSize: 3)
+        input.forEach(replay.onNext)
+        var outputs = [Double]()
+        let token = replay.parallax(over: unit).parallaxFocus(on: unit)
+            .parallaxMorph(with: .clampToUnitInterval)
+            .parallaxRelate(to: percent).parallaxValue()
+            .subscribe(onNext: { outputs.append($0) })
+        defer { token.dispose() }
+        XCTAssertEqual(outputs, [0, 50, 100])
+        replay.onNext(0.25)
+        XCTAssertEqual(outputs, [0, 50, 100, 25])
+
+        let line = try ParallaxInterval(from: CGPoint.zero, to: CGPoint(x: 2, y: 4))
+        let values = Observable.from([-1.0, 0.5, 0.5, 2.0])
+            .parallax(over: unit).parallaxFocus(on: unit)
+            .parallaxMorph(with: .clampToUnitInterval)
+            .parallaxRelate(to: line).parallaxValue()
+        let mid = CGPoint(x: 1, y: 2)
+        XCTAssertEqual(try values.toBlocking(timeout: 1).toArray(),
+                       [.zero, mid, mid, line.to])
+        let failure = Observable<Double>.error(ParallaxError.zeroLengthInterval)
+        XCTAssertThrowsError(try failure.parallax(over: unit).toBlocking(timeout: 1).first()) {
+            XCTAssertTrue($0 is ParallaxError)
+        }
+    }
+}
