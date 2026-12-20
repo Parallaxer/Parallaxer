@@ -93,3 +93,48 @@ final class CombineMappingTests: XCTestCase {
         token.cancel()
     }
 }
+
+extension CombineMappingTests {
+    func testStrictFactory() throws {
+        let end = PassthroughSubject<Double, Never>()
+        let intervals: AnyPublisher<ParallaxInterval<Double>, ParallaxError> =
+            .interval(from: Just(0.0).eraseToAnyPublisher(), to: end.eraseToAnyPublisher())
+        var endpoints = [Double]()
+        var failed = false
+        let token = intervals.sink(receiveCompletion: {
+            if case .failure(.zeroLengthInterval) = $0 { failed = true }
+        }, receiveValue: { endpoints.append($0.to) })
+        [100.0, 0, 200].forEach(end.send)
+        XCTAssertEqual(endpoints, [100])
+        XCTAssertTrue(failed)
+        token.cancel()
+
+        let reversed: AnyPublisher<ParallaxInterval<Double>, ParallaxError> = .interval(from: 10, to: 0)
+        var fixed = [ParallaxInterval<Double>]()
+        var finished = false
+        let fixedToken = reversed.sink(receiveCompletion: {
+            if case .finished = $0 { finished = true }
+        }, receiveValue: { fixed.append($0) })
+        XCTAssertEqual(fixed, [try ParallaxInterval(from: 10, to: 0)])
+        XCTAssertTrue(finished)
+        fixedToken.cancel()
+
+        let start = PassthroughSubject<Double, Never>()
+        let changing: AnyPublisher<ParallaxInterval<Double>, ParallaxError> =
+            .interval(from: start.eraseToAnyPublisher(), to: end.eraseToAnyPublisher())
+        var observed = [ParallaxInterval<Double>]()
+        let live = changing.sink(receiveCompletion: { _ in XCTFail("Unexpected completion") },
+                                 receiveValue: { observed.append($0) })
+        start.send(10)
+        XCTAssertTrue(observed.isEmpty)
+        end.send(20)
+        start.send(15)
+        end.send(5)
+        XCTAssertEqual(observed, [
+            try ParallaxInterval(from: 10, to: 20),
+            try ParallaxInterval(from: 15, to: 20),
+            try ParallaxInterval(from: 15, to: 5)
+        ])
+        live.cancel()
+    }
+}
