@@ -33,3 +33,23 @@ public enum PositionCurve {
         }
     }
 }
+
+extension PositionCurve {
+    /// Repeat every unit. Preserve the half-open range at the rounding seam.
+    public static var wrap: Self {
+        .custom { p in
+            let fraction = p - p.rounded(.down)
+            return fraction == 1 ? 0 : fraction
+        }
+    }
+
+    /// Distance to the nearest multiple of two.
+    public static var mirror: Self {
+        .custom { abs($0.remainder(dividingBy: 2)) }
+    }
+
+    /// Swap the two endpoints and keep extrapolation.
+    public static var reverse: Self {
+        .custom { 1 - $0 }
+    }
+}

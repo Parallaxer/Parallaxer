@@ -65,3 +65,39 @@ final class PositionCurveTests: XCTestCase {
         XCTAssertEqual(customLinear.transform(position: 1), 1)
     }
 }
+
+extension PositionCurveTests {
+    func testBoundaryCurves() {
+        let rows: [(Double, Double, Double, Double, Double)] = [
+            (-0.25, 0, 0.75, 0.25, 1.25), (0, 0, 0, 0, 1),
+            (1, 1, 0, 1, 0), (1.25, 1, 0.25, 0.75, -0.25), (2, 1, 0, 0, -1)
+        ]
+        for (x, clamp, wrap, mirror, reverse) in rows {
+            let p = ParallaxProgress(position: x)
+            XCTAssertEqual(p.morph(with: .clampToUnitInterval).position, clamp)
+            XCTAssertEqual(p.morph(with: .wrap).position, wrap)
+            XCTAssertEqual(p.morph(with: .mirror).position, mirror)
+            XCTAssertEqual(p.morph(with: .reverse).position, reverse)
+        }
+        for seam in [-2.0, -1, 0, 1, 2] {
+            for x in [seam.nextDown, seam, seam.nextUp] {
+                let t = ParallaxTransform(interval: ParallaxInterval<Double>.unit, parallaxValue: x)
+                let w = t.morph(with: .wrap).position
+                XCTAssertTrue((0.0..<1.0).contains(w))
+                let mirrored = t.morph(with: .mirror).position
+                XCTAssertTrue((0.0...1.0).contains(mirrored))
+                let distance = abs(x - seam)
+                XCTAssertEqual(mirrored, Int(seam).isMultiple(of: 2) ? distance : 1 - distance,
+                               "Mirroring \(x) near \(seam)")
+            }
+        }
+        XCTAssertEqual(PositionCurve.wrap.transform(position: 1.0.nextDown), 1.0.nextDown)
+        XCTAssertEqual(PositionCurve.wrap.transform(position: -Double.leastNonzeroMagnitude), 0)
+        XCTAssertEqual(PositionCurve.mirror.transform(position: -Double.leastNonzeroMagnitude),
+                       Double.leastNonzeroMagnitude)
+        let p = ParallaxProgress(position: 1.1)
+        XCTAssertEqual(p.morph(with: .clampToUnitInterval).morph(with: .easeInOut).position, 1)
+        XCTAssertEqual(p.morph(with: .easeInOut).morph(with: .clampToUnitInterval).position,
+                       0.97553, accuracy: 1e-5)
+    }
+}
