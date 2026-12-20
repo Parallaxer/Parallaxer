@@ -274,6 +274,10 @@ extension RxParallaxTransformTests {
         }
         XCTAssertEqual(try related.parallaxValue().toBlocking(timeout: 1).toArray(), [0, 50, 100])
 
+        let middle = try ParallaxInterval<Double>(from: 0.25, to: 0.75)
+        let positions = root.parallaxFocus(on: middle).map { $0.position }
+        XCTAssertEqual(try positions.toBlocking(timeout: 1).toArray(), [-0.5, 0.5, 1.5])
+
         let replay = ReplaySubject<Double>.create(bufferSize: 3)
         input.forEach(replay.onNext)
         var outputs = [Double]()
