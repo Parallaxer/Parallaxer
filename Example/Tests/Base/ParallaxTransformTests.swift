@@ -78,3 +78,61 @@ extension ParallaxTransformTests {
         XCTAssertThrowsError(try ParallaxInterval<Double>(from: 1, to: 1))
     }
 }
+
+private struct ClientValue: Parallaxable {
+    let x: Double
+    static func position(forValue v: Self, from a: Self, to b: Self) -> Double {
+        (v.x - a.x) / (b.x - a.x)
+    }
+    static func value(atPosition p: Double, from a: Self, to b: Self) -> Self {
+        // A constant output must bypass this hook.
+        XCTAssertNotEqual(a, b)
+        return Self(x: a.x + p * (b.x - a.x))
+    }
+}
+
+extension ParallaxTransformTests {
+    func testProgressOutputs() throws {
+        let active = try ParallaxInterval<Double>(from: 0.25, to: 0.75)
+        let samples: [(Double, Double, Double)] = [
+            (0, 0, 0), (0.5, -20, 0.5), (1, -40, 1), (1.25, -50, 1)
+        ]
+        for (input, offset, opacity) in samples + samples.reversed() + [samples[1]] {
+            let p = ParallaxProgress(position: input)
+            let local = p.window(active).morph(with: .clampToUnitInterval)
+            XCTAssertEqual(p.value(from: 0.0, to: -40), offset)
+            XCTAssertEqual(local.morph(with: .easeInOut).position, opacity, accuracy: 1e-12)
+            XCTAssertEqual(p.position, input)
+            XCTAssertEqual(p.value(from: CGFloat(7), to: 7), 7)
+            XCTAssertEqual(p.value(from: CGPoint.zero, to: .zero), .zero)
+            let v = ClientValue(x: 11)
+            XCTAssertEqual(p.value(from: v, to: v), v)
+        }
+        let mid = ParallaxTransform(interval: ParallaxInterval<Double>.unit, parallaxValue: 0.5)
+        let beyond = ParallaxTransform(interval: ParallaxInterval<Double>.unit, parallaxValue: 1.25)
+        func compare<T: Parallaxable>(_ a: T, _ b: T) throws {
+            let out = try ParallaxInterval(from: a, to: b)
+            for transform in [mid, beyond] {
+                XCTAssertEqual(transform.progress.value(from: a, to: b),
+                               transform.relate(to: out).parallaxValue())
+            }
+        }
+        try compare(Float(10), Float(60))
+        try compare(CGFloat(10), CGFloat(60))
+        try compare(10.0, 60.0)
+        try compare(ClientValue(x: 10), ClientValue(x: 60))
+        let a = CGPoint(x: 10, y: 15)
+        let b = CGPoint(x: 60, y: 0)
+        try compare(a, b)
+        XCTAssertEqual(mid.progress.value(from: a, to: b), CGPoint(x: 35, y: 7.5))
+        let axis = try ParallaxInterval(from: CGPoint.zero, to: CGPoint(x: 100, y: 0))
+        let t = ParallaxTransform(interval: axis, parallaxValue: CGPoint(x: 50, y: 20))
+        XCTAssertEqual(t.parallaxValue(), CGPoint(x: 50, y: 0))
+        var calls = 0
+        _ = mid.progress.morph(with: .custom { p in
+            calls += 1
+            return p
+        })
+        XCTAssertEqual(calls, 1)
+    }
+}

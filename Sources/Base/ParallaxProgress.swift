@@ -21,3 +21,16 @@ extension ParallaxTransform {
     /// Use the stored position without a value round trip.
     public var progress: ParallaxProgress { ParallaxProgress(position: position) }
 }
+
+extension ParallaxProgress {
+    /// Apply one curve in call order.
+    public func morph(with curve: PositionCurve) -> Self {
+        Self(position: curve.transform(position: position))
+    }
+
+    /// Interpolate a destination. Constant outputs do not need an interval.
+    public func value<T: Parallaxable>(from start: T, to end: T) -> T {
+        guard start != end else { return start }
+        return T.value(atPosition: position, from: start, to: end)
+    }
+}
