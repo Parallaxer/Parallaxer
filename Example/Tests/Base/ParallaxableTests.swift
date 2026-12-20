@@ -83,3 +83,60 @@ final class ParallaxableTests: XCTestCase {
         XCTAssertNil(ParallaxInterval(from: to, to: to))
     }
 }
+
+extension ParallaxableTests {
+    func testDiagonalPointProgressLandsOnWrapSeams() throws {
+        let line = try XCTUnwrap(ParallaxInterval(from: CGPoint.zero, to: CGPoint(x: 1, y: 1)))
+        for n in [-1, 0, 1, 2] {
+            let point = CGPoint(x: n, y: n)
+            let transform = ParallaxTransform(interval: line, parallaxValue: point)
+            XCTAssertEqual(transform.position, Double(n))
+            XCTAssertEqual(transform.morph(with: .wrap).position, 0)
+            XCTAssertEqual(transform.parallaxValue(), point)
+        }
+        let before = CGFloat(1).nextDown
+        let near = ParallaxTransform(interval: line, parallaxValue: CGPoint(x: before, y: before))
+        XCTAssertEqual(near.morph(with: .wrap).position, Double(before))
+    }
+
+    func testAxisAlignedProjectionIgnoresThePerpendicularCoordinate() {
+        let width = CGFloat.leastNormalMagnitude
+        let far = CGFloat.greatestFiniteMagnitude
+        XCTAssertEqual(CGPoint.position(forValue: CGPoint(x: width, y: far),
+                                        from: .zero, to: CGPoint(x: 2 * width, y: 0)), 0.5)
+        XCTAssertEqual(CGPoint.position(forValue: CGPoint(x: far, y: width),
+                                        from: .zero, to: CGPoint(x: 0, y: 2 * width)), 0.5)
+    }
+
+    func testLargePerpendicularTermsCancelBeforeDividingByAShortSpan() {
+        let far = CGFloat.greatestFiniteMagnitude
+        let end = CGPoint(x: 0.25, y: 0.25)
+        XCTAssertEqual(CGPoint.position(forValue: CGPoint(x: far, y: -far), from: .zero, to: end), 0)
+        XCTAssertEqual(CGPoint.position(forValue: CGPoint(x: far / 4, y: far / 4),
+                                        from: .zero, to: end), Double(far))
+    }
+
+    func testPointProjectionIsIndependentOfScaleAndDirection() throws {
+        // (3.5, 0.5) is halfway along (3, 4) plus a perpendicular offset (2, -1.5).
+        let scales: [CGFloat] = [.leastNormalMagnitude * 8, 1, .greatestFiniteMagnitude / 8]
+        for scale in scales {
+            let end = CGPoint(x: 3 * scale, y: 4 * scale)
+            let point = CGPoint(x: 3.5 * scale, y: 0.5 * scale)
+            for (start, finish) in [(CGPoint.zero, end), (end, CGPoint.zero)] {
+                let line = try XCTUnwrap(ParallaxInterval(from: start, to: finish))
+                let transform = ParallaxTransform(interval: line, parallaxValue: point)
+                let tolerance = 16 * CGFloat.ulpOfOne
+                XCTAssertEqual(transform.position, 0.5, accuracy: Double(tolerance), "\(line)")
+                XCTAssertEqual(transform.parallaxValue().x / scale, 1.5, accuracy: tolerance)
+                XCTAssertEqual(transform.parallaxValue().y / scale, 2, accuracy: tolerance)
+            }
+        }
+    }
+
+    func testPointInterpolationReturnsTheExactEndpointDespiteCancellation() {
+        let large = CGPoint(x: 1e20, y: -1e20)
+        let small = CGPoint(x: 1, y: -2)
+        XCTAssertEqual(ParallaxProgress(position: 1).value(from: large, to: small), small)
+        XCTAssertEqual(ParallaxProgress(position: 0).value(from: small, to: large), small)
+    }
+}
