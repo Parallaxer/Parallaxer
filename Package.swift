@@ -5,6 +5,7 @@ let package = Package(
     name: "Parallaxer",
     platforms: [.macOS(.v10_15), .iOS(.v13)],
     products: [
+        .library(name: "ParallaxerCombine", targets: ["ParallaxerCombine"]),
         .library(name: "Parallaxer", targets: ["Parallaxer"]),
         .library(name: "ParallaxerRxSwift", targets: ["ParallaxerRxSwift"])
     ],
@@ -12,6 +13,9 @@ let package = Package(
         .package(url: "https://github.com/ReactiveX/RxSwift.git", from: "6.9.0")
     ],
     targets: [
+        .target(name: "ParallaxerCombine", dependencies: ["Parallaxer"], path: "Sources/Combine"),
+        .testTarget(name: "CombineAdapterTests", dependencies: ["Parallaxer", "ParallaxerCombine"],
+                    path: "Example/Tests/Combine"),
         .target(name: "Parallaxer", path: "Sources/Base"),
         .target(name: "ParallaxerRxSwift", dependencies: [
             "Parallaxer", .product(name: "RxSwift", package: "RxSwift")
