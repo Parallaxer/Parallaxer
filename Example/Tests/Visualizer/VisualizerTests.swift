@@ -33,6 +33,38 @@ final class VisualizerTests: XCTestCase {
         ])
         XCTAssertEqual(steps.map(\.transform.position),
                        interactive.steps(for: 70).map(\.transform.position))
+        let local = try XCTUnwrap(steps.first).transform.progress.window(fixed.window)
+        XCTAssertEqual(local.position, 0.9, accuracy: 1e-12)
+        XCTAssertEqual(Visualizer.Curve.reverse.apply(to: local).position, 0.1, accuracy: 1e-12)
+    }
+
+    func testCurvesUseTheSameUnclampedWindow() throws {
+        let demo = try XCTUnwrap(Visualizer.interactive)
+        for (input, window, wrap, mirror, reverse) in [
+            (12.5, -0.25, 0.75, 0.25, 1.25),
+            (25.0,  0.00, 0.00, 0.00, 1.00),
+            (50.0,  0.50, 0.50, 0.50, 0.50),
+            (75.0,  1.00, 0.00, 1.00, 0.00),
+            (87.5,  1.25, 0.25, 0.75, -0.25)
+        ] {
+            let source = try XCTUnwrap(demo.steps(for: input).first)
+            let local = source.transform.progress.window(demo.window)
+            XCTAssertEqual(local.position, window)
+            XCTAssertEqual(Visualizer.Curve.wrap.apply(to: local).position, wrap)
+            XCTAssertEqual(Visualizer.Curve.mirror.apply(to: local).position, mirror)
+            XCTAssertEqual(Visualizer.Curve.reverse.apply(to: local).position, reverse)
+        }
+    }
+
+    func testEasingAndCustomCurvesClampBeforeMapping() {
+        for (position, eased, squared) in [
+            (-0.5, 0.0, 0.0), (0.2, 0.09549150281252627, 0.04),
+            (0.5, 0.5, 0.25), (1.5, 1.0, 1.0)
+        ] {
+            let local = ParallaxProgress(position: position)
+            XCTAssertEqual(Visualizer.Curve.easeInOut.apply(to: local).position, eased, accuracy: 1e-12)
+            XCTAssertEqual(Visualizer.Curve.custom.apply(to: local).position, squared, accuracy: 1e-12)
+        }
     }
 
     func testRepeatedAndReversedInputsKeepTheSameRows() throws {
@@ -88,7 +120,7 @@ final class VisualizerTests: XCTestCase {
     }
 
     @MainActor
-    func testBothPreviewRootsLayOutInPortraitAndLandscape() {
+    func testPreviewRootsLayOutInPortraitAndLandscape() {
         func check<Content: View>(_ content: Content) {
             let host = UIHostingController(rootView: content)
             for size in [CGSize(width: 375, height: 667), CGSize(width: 667, height: 375)] {
@@ -101,5 +133,7 @@ final class VisualizerTests: XCTestCase {
         }
         check(VisualizerView())
         check(VisualizerView(fixedInput: 7))
+        check(VisualizerView(panel: .curves))
+        check(VisualizerView(fixedInput: 7, panel: .curves).environment(\.verticalSizeClass, .compact))
     }
 }

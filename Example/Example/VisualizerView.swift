@@ -1,53 +1,94 @@
 import Parallaxer
 import SwiftUI
 
-private let peach = Color(rgb: 0xFFAB86)
-private let lavender = Color(rgb: 0xBEACFF)
+extension Color {
+    static let peach = Color(rgb: 0xFFAB86)
+    static let lavender = Color(rgb: 0xBEACFF)
+}
 
 struct VisualizerView: View {
+    enum Panel { case transforms, curves }
+
     private static let initialInput = 35.0
     @State private var input = initialInput
+    @State private var curve = Visualizer.Curve.mirror
+    @State private var panel: Panel
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.dynamicTypeSize) private var textSize
-    var fixedInput: Double? = nil
+    let fixedInput: Double?
+
+    init(fixedInput: Double? = nil, panel: Panel = .transforms) {
+        self.fixedInput = fixedInput
+        _panel = State(initialValue: panel)
+    }
 
     var body: some View {
         if let visualizer = fixedInput == nil ? Visualizer.interactive : Visualizer.fixed {
             let steps = visualizer.steps(for: fixedInput ?? input)
             if let source = steps.first {
-                let scene = scenePanel(range: visualizer.range, progress: source.transform.progress)
-                let rows = VStack(spacing: 22) {
-                    ForEach(steps, id: \.title) { step in
-                        TransformRow(step: step)
-                    }
+                let progress = source.transform.progress
+                let local = progress.window(visualizer.window)
+                // Reverse can extrapolate. Only the artwork needs to stay inside the canvas.
+                let motion = panel == .curves
+                    ? curve.apply(to: local).morph(with: .clampToUnitInterval)
+                    : progress
+                let scene = scenePanel(range: visualizer.range, progress: motion)
+                let picker = Picker("Operators", selection: $panel) {
+                    Text("Transforms").tag(Panel.transforms)
+                    Text("Curves").tag(Panel.curves)
                 }
-                .padding(.vertical, 6)
+                .pickerStyle(.segmented)
+                let rows = operatorRows(steps: steps, progress: progress, window: visualizer.window)
+                let controls = VStack(spacing: 12) {
+                    picker
+                    ScrollView { rows }
+                }
 
-                Group {
-                    if verticalSize == .compact && !textSize.isAccessibilitySize {
+                GeometryReader { space in
+                    // A compact window can still be too narrow for two columns.
+                    if verticalSize == .compact && space.size.width >= 560 && !textSize.isAccessibilitySize {
                         HStack(spacing: 32) {
                             scene
-                            ScrollView { rows }
+                            controls
                         }
-                    } else if textSize.isAccessibilitySize {
+                    } else if textSize.isAccessibilitySize || verticalSize == .compact {
                         ScrollView {
-                            scene
-                            rows
+                            VStack(spacing: 16) {
+                                scene
+                                picker
+                                rows
+                            }
                         }
                     } else {
-                        VStack(spacing: 20) {
+                        VStack(spacing: 16) {
                             scene
-                            ScrollView { rows }
+                            controls
                         }
                         .frame(maxWidth: 540)
+                        .frame(maxWidth: .infinity)
                     }
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Color(rgb: 0x12111F).ignoresSafeArea())
                 .preferredColorScheme(.dark)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func operatorRows(steps: [Visualizer.Step], progress: ParallaxProgress,
+                              window: ParallaxInterval<Double>) -> some View {
+        switch panel {
+        case .transforms:
+            VStack(spacing: 18) {
+                ForEach(steps, id: \.title) { step in
+                    TransformRow(step: step)
+                }
+            }
+            .padding(.vertical, 6)
+        case .curves:
+            CurvePanel(progress: progress, window: window, selection: $curve)
         }
     }
 
@@ -56,7 +97,7 @@ struct VisualizerView: View {
             HStack {
                 Label("Parallaxer", systemImage: "square.3.layers.3d")
                     .font(.system(.title, design: .rounded).bold())
-                    .foregroundStyle(.white, lavender)
+                    .foregroundStyle(.white, Color.lavender)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if fixedInput == nil {
@@ -84,14 +125,14 @@ struct VisualizerView: View {
                     } else {
                         Text("Input")
                         Slider(value: $input, in: range) { Text("Input") }
-                            .accessibilityHint("Moves the landscape and updates all five transforms")
+                            .accessibilityHint("Moves the landscape and updates the operator readouts")
                         Text(String(format: "%.4g", input))
-                            .foregroundStyle(peach)
+                            .foregroundStyle(Color.peach)
                             .frame(minWidth: 46, alignment: .trailing)
                             .accessibilityHidden(true)
                     }
                 }
-                .tint(peach)
+                .tint(.peach)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .padding(.horizontal, 16)
                 .frame(minHeight: 60)
@@ -107,7 +148,7 @@ struct TransformRow: View {
 
     var body: some View {
         let progress = step.transform.progress
-        let color = (0...1).contains(progress.position) ? lavender : peach
+        let color = (0...1).contains(progress.position) ? Color.lavender : Color.peach
         VStack(spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(step.title).font(.headline)
@@ -157,4 +198,8 @@ struct TransformRow: View {
 
 #Preview("Fixed input") {
     VisualizerView(fixedInput: 7)
+}
+
+#Preview("Curves") {
+    VisualizerView(panel: .curves)
 }

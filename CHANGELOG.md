@@ -15,6 +15,7 @@
 - Support fixed settings and temporary interval unavailability in RxSwift and Combine.
 - Add progress windows, direct interpolation, unit intervals and explicit wrap, mirror and reverse curves.
 - Rewrite the iOS demo in SwiftUI and replace the two playground pages with interactive and fixed-input previews in [VisualizerView.swift](Example/Example/VisualizerView.swift).
+- Add a Curves preview and tab to compare Wrap, Mirror, Reverse, Ease In Out and a custom curve on a shared progress window. Select any curve to drive the landscape.
 
 ### Bug Fixes
 

@@ -7,6 +7,7 @@ struct Visualizer {
     static let fixed = Visualizer(range: 0...10)
 
     let range: ClosedRange<Double>
+    let window: ParallaxInterval<Double>
     private let source: ParallaxInterval<Double>
     private let destination: ParallaxInterval<Double>
     private let focus: ParallaxInterval<Double>
@@ -15,8 +16,10 @@ struct Visualizer {
         guard (range.upperBound - range.lowerBound).isFinite,
               let source = ParallaxInterval(from: range.lowerBound, to: range.upperBound),
               let destination = ParallaxInterval(from: -5.0, to: 15),
-              let focus = ParallaxInterval(from: 0.0, to: 10) else { return nil }
+              let focus = ParallaxInterval(from: 0.0, to: 10),
+              let window = ParallaxInterval(from: 0.25, to: 0.75) else { return nil }
         self.range = range
+        self.window = window
         self.source = source
         self.destination = destination
         self.focus = focus
@@ -37,6 +40,30 @@ struct Visualizer {
             Step(title: "Clamp", detail: "0…1", transform: clamped),
             Step(title: "Oscillate", detail: "× 3", transform: oscillating)
         ]
+    }
+
+    /// Compare curves independently, starting from the same windowed progress.
+    enum Curve: String, CaseIterable {
+        case wrap = "Wrap"
+        case mirror = "Mirror"
+        case reverse = "Reverse"
+        case easeInOut = "Ease In Out"
+        case custom = "Custom p²"
+
+        func apply(to local: ParallaxProgress) -> ParallaxProgress {
+            switch self {
+            case .wrap:
+                return local.morph(with: .wrap)
+            case .mirror:
+                return local.morph(with: .mirror)
+            case .reverse:
+                return local.morph(with: .reverse)
+            case .easeInOut:
+                return local.morph(with: .clampToUnitInterval).morph(with: .easeInOut)
+            case .custom:
+                return local.morph(with: .clampToUnitInterval).morph(with: .custom { $0 * $0 })
+            }
+        }
     }
 
     struct Step {

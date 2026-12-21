@@ -19,6 +19,7 @@
 		84A8284122AF0B610094E40F /* RxParallaxTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A8284022AF0B610094E40F /* RxParallaxTransformTests.swift */; };
 		DE34076C46C24531BE322BCE /* Visualizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC2207A757C4A05B9AE621F /* Visualizer.swift */; };
 		2F4AB593848744498BD1C833 /* SunsetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */; };
+		F7BCE266DEC54F7783AE2D18 /* CurvePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F64008AE8FA400D98AAF0A6 /* CurvePanel.swift */; };
 		7299B34BD2D245669F31E865 /* VisualizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF607A469D19461CA8075DEC /* VisualizerTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -56,6 +57,7 @@
 		FD82554D6844B8B3F25FF332 /* Pods_Tests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Tests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		5AC2207A757C4A05B9AE621F /* Visualizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Visualizer.swift; sourceTree = "<group>"; };
 		D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunsetView.swift; sourceTree = "<group>"; };
+		4F64008AE8FA400D98AAF0A6 /* CurvePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurvePanel.swift; sourceTree = "<group>"; };
 		CF607A469D19461CA8075DEC /* VisualizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualizerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -137,6 +139,7 @@
 			children = (
 				8466486A226D2C8900214770 /* ExampleApp.swift */,
 				8466486C226D2C8900214770 /* VisualizerView.swift */,
+				4F64008AE8FA400D98AAF0A6 /* CurvePanel.swift */,
 				5AC2207A757C4A05B9AE621F /* Visualizer.swift */,
 				D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */,
 				84664871226D2C8A00214770 /* Assets.xcassets */,
@@ -360,6 +363,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8466486D226D2C8900214770 /* VisualizerView.swift in Sources */,
+				F7BCE266DEC54F7783AE2D18 /* CurvePanel.swift in Sources */,
 				8466486B226D2C8900214770 /* ExampleApp.swift in Sources */,
 				DE34076C46C24531BE322BCE /* Visualizer.swift in Sources */,
 				2F4AB593848744498BD1C833 /* SunsetView.swift in Sources */,

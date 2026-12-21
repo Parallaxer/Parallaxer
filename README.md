@@ -34,14 +34,15 @@ pod install
 open Example.xcworkspace
 ```
 
-Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try either SwiftUI preview.
+Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try the SwiftUI previews.
 
-- **Interactive** starts at 35. Drag the slider to move the landscape and follow one input through normalization, remapping, focus, clamping and oscillation. At 50, the focused value is 5 and the oscillating value is 10. The reset button returns to 35.
+- **Interactive** starts at 35 on the **Transforms** tab. Drag the slider to move the landscape and follow one input through normalization, remapping, focus, clamping and oscillation. At 50, the focused value is 5 and the oscillating value is 10. The reset button returns to 35.
+- **Curves** opens the second tab. Tap a curve to drive the landscape. Each graph applies its curve independently to the same 25%–75% progress window. At input 75, the window reaches 100%. Wrap restarts at 0%, Mirror turns back from 100%, and Reverse reaches 0% and continues below it. Ease In Out and the custom square curve clamp before mapping.
 - **Fixed input** uses 7 on a scale from 0 to 10. Compare it with 70 in the interactive preview. Both produce the same positions.
 
 Press **⌘R** to run the interactive example on iOS 15 or later. If the canvas reports “New build system required” after updating an open project, close and reopen `Example.xcworkspace`.
 
-[Visualizer.swift](Example/Example/Visualizer.swift) contains the transform chain. [SunsetView.swift](Example/Example/SunsetView.swift) maps the same progress to different distances for the sun, mountains and trees. Each row in [VisualizerView.swift](Example/Example/VisualizerView.swift) uses `parallaxEffect` to move its cursor while keeping the readout visible when progress falls outside 0…1.
+[Visualizer.swift](Example/Example/Visualizer.swift) contains the transform chain and curves. [CurvePanel.swift](Example/Example/CurvePanel.swift) plots input horizontally and output vertically. [SunsetView.swift](Example/Example/SunsetView.swift) maps the selected progress to different distances for the sun, mountains and trees. The artwork and transform cursors stay in bounds while the readouts preserve extrapolation.
 
 ## Overview
 
