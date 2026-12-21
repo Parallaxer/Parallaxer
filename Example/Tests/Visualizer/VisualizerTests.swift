@@ -7,7 +7,7 @@ final class VisualizerTests: XCTestCase {
     func testInteractiveReadouts() throws {
         let visualizer = try XCTUnwrap(Visualizer.interactive)
         XCTAssertEqual(visualizer.steps(for: 35).map(\.readout), [
-            "35 (35%)", "2 (35%)", "2 (20%)", "2 (20%)", "9.045 (90.45%)"
+            "35 (35%)", "2 (35%)", "2 (20%)", "2 (20%)", "0.2447 (2.447%)"
         ])
         XCTAssertEqual(visualizer.steps(for: 50).map(\.readout), [
             "50 (50%)", "5 (50%)", "5 (50%)", "5 (50%)", "10 (100%)"
@@ -29,7 +29,7 @@ final class VisualizerTests: XCTestCase {
         let interactive = try XCTUnwrap(Visualizer.interactive)
         let steps = fixed.steps(for: 7)
         XCTAssertEqual(steps.map(\.readout), [
-            "7 (70%)", "9 (70%)", "9 (90%)", "9 (90%)", "6.545 (65.45%)"
+            "7 (70%)", "9 (70%)", "9 (90%)", "9 (90%)", "0.9549 (9.549%)"
         ])
         XCTAssertEqual(steps.map(\.transform.position),
                        interactive.steps(for: 70).map(\.transform.position))
@@ -70,13 +70,13 @@ final class VisualizerTests: XCTestCase {
     func testTransformObjectsUseTheirOwnReadouts() throws {
         let demo = try XCTUnwrap(Visualizer.interactive)
         let steps = demo.steps(for: 35)
-        XCTAssertEqual(steps.map(\.object), [.sun, .peaks, .birds, .pines, .stars])
+        XCTAssertEqual(steps.map(\.object), [.sun, .peaks, .stars, .pines, .birds])
         let scene = Visualizer.Scene(steps: steps)
         for step in steps {
             XCTAssertEqual(scene[step.object], step.transform.progress)
         }
         let start = Visualizer.Scene(steps: demo.steps(for: 0))
-        XCTAssertEqual(start[.birds].position, -0.5)
+        XCTAssertEqual(start[.stars].position, -0.5)
         XCTAssertEqual(start[.pines].position, 0)
         XCTAssertEqual(start[.clouds], scene[.clouds])
     }
@@ -134,6 +134,23 @@ final class VisualizerTests: XCTestCase {
         }
         XCTAssertLessThan(start.transforms.peakLight, end.transforms.peakLight)
         XCTAssertGreaterThan(start.curves.peakLight, end.curves.peakLight)
+    }
+
+    func testOscillateDrivesThreeFullWingbeatsAcrossTheInput() throws {
+        // Each quarter of a beat visits the top, middle, bottom and middle again.
+        let heights: [CGFloat] = [5, 1, -3, 1]
+        for quarter in 0...12 {
+            let input = Double(quarter) * 100 / 12
+            let layout = try layouts(at: input).transforms
+            XCTAssertEqual(layout.wingLift, heights[quarter % 4], accuracy: 1e-10, "Input \(input)")
+        }
+    }
+
+    func testFocusBrightensStarsOnlyWithinTheMiddleHalf() throws {
+        for (input, size) in [(0.0, 1.6), (25, 1.6), (50, 3.3), (75, 5), (100, 5)] {
+            let layout = try layouts(at: input).transforms
+            XCTAssertEqual(layout.sparkle, CGFloat(size), accuracy: 1e-10)
+        }
     }
 
     func testBirdsFinishEachWingbeatWithoutJumpingAtWrap() throws {

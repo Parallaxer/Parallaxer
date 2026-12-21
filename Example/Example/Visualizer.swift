@@ -51,14 +51,15 @@ struct Visualizer {
         let related = normalized.relate(to: destination)
         let focused = related.focus(on: focus)
         let clamped = focused.morph(with: .clampToUnitInterval)
-        let oscillating = clamped.morph(with: .oscillate(numberOfTimes: 3))
+        // Use the entire input for three beats, then display the result on the 0…10 scale.
+        let oscillating = normalized.morph(with: .oscillate(numberOfTimes: 3)).relate(to: focus)
 
         return [
             Step(title: "Normalize", detail: source.label, transform: normalized, object: .sun),
             Step(title: "Relate", detail: destination.label, transform: related, object: .peaks),
-            Step(title: "Focus", detail: focus.label, transform: focused, object: .birds),
+            Step(title: "Focus", detail: focus.label, transform: focused, object: .stars),
             Step(title: "Clamp", detail: "0…1", transform: clamped, object: .pines),
-            Step(title: "Oscillate", detail: "× 3", transform: oscillating, object: .stars)
+            Step(title: "Oscillate", detail: "× 3", transform: oscillating, object: .birds)
         ]
     }
 
@@ -113,12 +114,21 @@ struct Visualizer {
     /// Local effects share the readouts' progress. Camera travel is independent.
     struct Scene {
         private let outputs: [SceneObject: ParallaxProgress]
+        private let usesWrappedPhase: Bool
+
+        // Oscillate already describes wing lift. Wrap describes the phase of one beat.
+        var wingbeat: ParallaxProgress {
+            let birds = self[.birds]
+            return usesWrappedPhase ? birds.morph(with: .oscillate(numberOfTimes: 1)) : birds
+        }
 
         init(steps: [Step]) {
+            usesWrappedPhase = false
             outputs = Dictionary(uniqueKeysWithValues: steps.map { ($0.object, $0.transform.progress) })
         }
 
         init(window: ParallaxProgress) {
+            usesWrappedPhase = true
             var outputs: [SceneObject: ParallaxProgress] = [.clouds: window]
             for curve in Curve.allCases {
                 outputs[curve.object] = curve.apply(to: window)

@@ -36,7 +36,7 @@ open Example.xcworkspace
 
 Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try the SwiftUI previews.
 
-- **Interactive** starts at 35 on the **Transforms** tab. Drag the slider to move the landscape and follow one input through normalization, remapping, focus, clamping and oscillation. At 50, the focused value is 5 and the oscillating value is 10. The reset button returns to 35.
+- **Interactive** starts at 35 on the **Transforms** tab. Tap **Oscillate** and drag from 0 to 100 to see three complete wingbeats. Oscillate uses the full normalized input, so the wings keep moving even when Clamp reaches a limit. The reset button returns to 35.
 - **Curves** applies each curve independently to the same 25%–75% progress window. At input 75, Wrap starts a new wingbeat, Mirror turns the sun back from its highest point and Reverse reaches 0%. Ease In Out and the custom square curve clamp before mapping.
 - **Fixed input** uses 7 on a scale from 0 to 10. Compare it with 70 in the interactive preview. Both produce the same positions.
 
@@ -50,12 +50,12 @@ Each row shares a color and icon with its object. Tap a row to label the effect 
 | --- | --- | --- |
 | Gold sun height | Normalize | Mirror |
 | Light on the coral peaks | Relate | Reverse |
-| Blue birds' wingbeat | Focus | Wrap |
+| Blue birds' wingbeat | Oscillate × 3 | Wrap |
 | Light on the mint pines | Clamp | Ease In Out |
-| Violet star glow | Oscillate | Custom p² |
+| Violet star glow | Focus | Custom p² |
 | Pink cloud cover | Constant | Window |
 
-Drag below 25 on **Transforms**. The light on the pines stays at its minimum while the trees continue past the hills. [SunsetView.swift](Example/Example/SunsetView.swift) uses normalized input for camera travel and the outputs from [Visualizer.swift](Example/Example/Visualizer.swift) for each object's effect. [CurvePanel.swift](Example/Example/CurvePanel.swift) plots input horizontally and output vertically.
+On **Transforms**, Focus brightens the stars between 25 and 75. The glow stays within its visual limits while the readout shows values below 0% and above 100%. Clamp limits the light on the pines as the trees continue past the hills. [SunsetView.swift](Example/Example/SunsetView.swift) uses normalized input for camera travel and the outputs from [Visualizer.swift](Example/Example/Visualizer.swift) for each object's effect. [CurvePanel.swift](Example/Example/CurvePanel.swift) plots input horizontally and output vertically.
 
 ## Overview
 

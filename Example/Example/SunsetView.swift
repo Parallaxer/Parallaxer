@@ -42,9 +42,9 @@ struct SunsetLayout {
         peakLight = motion[.peaks].value(from: 0.4, to: 0.8)
         pineLight = motion[.pines].value(from: 0.25, to: 1)
         cloudCover = motion[.clouds].value(from: 0.5, to: 0.82)
-        sparkle = motion[.stars].value(from: 1.6, to: 5)
-        // A complete beat has the same pose on either side of a wrap.
-        wingLift = motion[.birds].morph(with: .oscillate(numberOfTimes: 1)).value(from: 5, to: -3)
+        // Focus can extrapolate in the readout. Keep the visible star size bounded.
+        sparkle = motion[.stars].morph(with: .clampToUnitInterval).value(from: 1.6, to: 5)
+        wingLift = motion.wingbeat.value(from: 5, to: -3)
     }
 
     func anchor(for object: SceneObject) -> CGPoint {
@@ -53,7 +53,7 @@ struct SunsetLayout {
         case .peaks: return CGPoint(x: 301 + ridge, y: 58)
         case .birds: return CGPoint(x: flock.x, y: flock.y + 7)
         case .pines: return CGPoint(x: 96 + trees, y: 133)
-        case .stars: return CGPoint(x: brightStar.x, y: brightStar.y + 7)
+        case .stars: return CGPoint(x: brightStar.x + 8, y: brightStar.y)
         case .clouds: return CGPoint(x: cloud.x, y: cloud.y + 4)
         }
     }
@@ -205,8 +205,14 @@ struct SunsetView: View {
 
     private func label(_ object: SceneObject, at anchor: CGPoint, in context: GraphicsContext) {
         let color = object.color
-        let below = object == .birds || object == .stars || object == .clouds
-        let center = CGPoint(x: min(307, max(53, anchor.x)), y: anchor.y + (below ? 29 : -28))
+        let center: CGPoint
+        if object == .stars {
+            // Leave the flock visible below the star throughout the pan.
+            center = CGPoint(x: anchor.x + 64, y: anchor.y)
+        } else {
+            let below = object == .birds || object == .clouds
+            center = CGPoint(x: min(307, max(53, anchor.x)), y: anchor.y + (below ? 29 : -28))
+        }
         var leader = Path()
         leader.move(to: anchor)
         leader.addLine(to: center)
