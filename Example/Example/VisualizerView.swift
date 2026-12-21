@@ -1,4 +1,5 @@
 import Parallaxer
+import ParallaxerSwiftUI
 import SwiftUI
 
 extension Color {

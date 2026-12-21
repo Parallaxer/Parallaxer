@@ -1,6 +1,13 @@
 # Migrating to failable intervals
 
-The next major release changes source and binary compatibility. Rebuild dependents.
+Parallaxer 5.0.0 breaks source and binary compatibility. Rebuild dependents.
+When moving from CocoaPods, [add the SwiftPM products](../../README.md#install-with-swift-package-manager)
+to each target. Keep `import Parallaxer` for core types. Add `import ParallaxerRxSwift`,
+`import ParallaxerCombine` or `import ParallaxerSwiftUI` where you use those adapters.
+The RxSwift product requires RxSwift 6.9 or later in the 6.x series.
+
+## Update interval construction
+
 Remove `try` from interval construction and handle an absent interval explicitly.
 
 ```swift

@@ -2,37 +2,37 @@
 
 Map a changing value to coordinated effects in Swift. One scroll offset can control a toolbar's height, a backdrop's position and a title's opacity.
 
-**Next major release (unreleased)** — Interval construction is now failable. This checkout removes `ParallaxError` and all six RxSwift and Combine interval factories. These changes break source and binary compatibility. [Migrate your calls](docs/migration/failable-intervals.md) and rebuild dependents.
+**Upgrading to 5.0.0** — Interval construction is now failable. Parallaxer 5 removes `ParallaxError` and the RxSwift and Combine interval factories. [Migrate your calls](docs/migration/failable-intervals.md) and rebuild dependents.
 
-## Installation
+## Install with Swift Package Manager
 
-### Choosing a product
+In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/Parallaxer/Parallaxer.git` and select version **5.0.0**. Add `Parallaxer` to the target and select the adapters it uses. Import each selected module in the files that use it.
 
-| Use | SwiftPM product and module | CocoaPods subspec |
-| --- | --- | --- |
-| Intervals, transforms and progress | `Parallaxer` | `Parallaxer/Base` |
-| RxSwift operators | `ParallaxerRxSwift` | `Parallaxer/RxSwift` |
-| Combine operators | `ParallaxerCombine` | `Parallaxer/Combine` |
-| SwiftUI modifier | `ParallaxerSwiftUI` | `Parallaxer/SwiftUI` |
+| Product and module | Use |
+| --- | --- |
+| `Parallaxer` | Intervals, transforms, progress and curves |
+| `ParallaxerRxSwift` | RxSwift operators |
+| `ParallaxerCombine` | Combine operators |
+| `ParallaxerSwiftUI` | SwiftUI modifier |
 
-**Swift Package Manager** requires Swift tools 5.9 and targets macOS 10.15 or iOS 13 and later. Add a checkout of [this repository](https://github.com/Parallaxer/Parallaxer.git) as a local package. Select `Parallaxer` and any adapters your target needs. The examples use SwiftPM imports.
+The package requires Swift tools 5.9 and supports iOS 13 and macOS 10.15 or later. SwiftPM resolves RxSwift 6.9 or later in the 6.x series. Only the RxSwift adapter links it.
 
-**[CocoaPods](https://github.com/CocoaPods/CocoaPods)** uses Swift 5 and a single `import Parallaxer` for all subspecs. Omit the adapter imports and keep the framework imports such as `import RxSwift`. Base and RxSwift support iOS 10 and later. Combine and SwiftUI require iOS 13 or later. The default pod includes Base and RxSwift. Adjust the path to your checkout.
+For a Swift package, add this entry to the package dependencies in `Package.swift`.
 
-```ruby
-use_frameworks!
-pod 'Parallaxer', :path => '../Parallaxer'
+```swift
+.package(url: "https://github.com/Parallaxer/Parallaxer.git", from: "5.0.0")
+```
+
+For example, a target using Combine needs these products in its dependencies.
+
+```swift
+.product(name: "Parallaxer", package: "Parallaxer"),
+.product(name: "ParallaxerCombine", package: "Parallaxer")
 ```
 
 ## Run the SwiftUI demo and previews
 
-With Xcode 15 or later and CocoaPods installed, run these commands from the repository root.
-
-```sh
-cd Example
-pod install
-open Example.xcworkspace
-```
+Open [Example.xcodeproj](Example/Example.xcodeproj) in Xcode 15.4 or later. The project uses the local package from the repository root. Xcode resolves the test dependencies automatically.
 
 Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try the SwiftUI previews.
 
@@ -40,7 +40,7 @@ Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](
 - **Curves** moves five icons along matching tracks. The shared window maps inputs 25 through 75 to 0% through 100%. Drag past 75 and watch the cloud wrap to the start, the bird turn back and the peaks move past 0%. Ease In Out stays at 100% and Custom fade stays at 0%.
 - **Fixed input** uses 7 on a scale from 0 to 10. Compare it with 70 in the interactive preview. Both produce the same positions.
 
-Press **⌘R** to run the interactive example on iOS 15 or later. If the canvas reports “New build system required” after updating an open project, close and reopen `Example.xcworkspace`.
+Press **⌘R** to run the demo on iOS 15 or later, or **⌘U** to run its hosted tests. Run `swift test` from the repository root for the package tests.
 
 The slider pans the camera across the entire scene. The foreground pines travel twice as far as the wooded hills, and the mountains move more slowly still. Switching tabs keeps the camera in place.
 

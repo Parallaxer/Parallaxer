@@ -1,6 +1,6 @@
-# Master
+# 5.0.0
 
-### Breaking changes for the next major release (unreleased)
+### Breaking changes
 
 - `ParallaxInterval.init?(from:to:)` returns `nil` for equal endpoints. This breaks source and binary compatibility even for valid bounds. Remove `try`, bind fixed intervals once or use `.unit`, and rebuild dependents. For constant outputs, pass the equal endpoints to `progress.value(from:to:)`.
 - Remove `ParallaxError` and all six `interval(from:to:)` factories, two overloads each on `ParallaxInterval.rx`, `ObservableType` and `AnyPublisher`. For temporary gaps, `map` measurements to optional intervals and pass them to `parallax(whenAvailable:)`. To stop on invalid bounds, raise an application error during validation. See the [migration guide](docs/migration/failable-intervals.md).
@@ -11,7 +11,7 @@
 
 ### Enhancements
 
-- Add SwiftPM products for Base, RxSwift, Combine and SwiftUI, with optional Combine and SwiftUI subspecs for CocoaPods.
+- Add SwiftPM products for the core library, RxSwift, Combine and SwiftUI. Open `Example/Example.xcodeproj` directly to run the demo and hosted tests with SwiftPM.
 - Support fixed settings and temporary interval unavailability in RxSwift and Combine.
 - Add progress windows, direct interpolation, unit intervals and explicit wrap, mirror and reverse curves.
 - Rewrite the iOS demo in SwiftUI and replace the two playground pages with interactive and fixed-input previews in [VisualizerView.swift](Example/Example/VisualizerView.swift).

@@ -3,12 +3,15 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 51;
+	objectVersion = 56;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0B1793DAA06BF26963E02A22 /* Pods_Example.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA465713D640469C7CCFF889 /* Pods_Example.framework */; };
-		459AA4B017AA8F5F9BE24B46 /* Pods_Tests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FD82554D6844B8B3F25FF332 /* Pods_Tests.framework */; };
+		2F4AB593848744498BD1C833 /* SunsetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */; };
+		6DFCEBCA28AD05BCF076C682 /* RxSwift in Frameworks */ = {isa = PBXBuildFile; productRef = FE5F2D97B5633C44D8FC6323 /* RxSwift */; };
+		6F613A58562A0820FFA39BA2 /* ParallaxerSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 639B8D29FF221C8BB88DC1E8 /* ParallaxerSwiftUI */; };
+		7299B34BD2D245669F31E865 /* VisualizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF607A469D19461CA8075DEC /* VisualizerTests.swift */; };
+		7F0A8EECC8C21DEFED6804AB /* RxBlocking in Frameworks */ = {isa = PBXBuildFile; productRef = C995122C8F53489B022C6BF3 /* RxBlocking */; };
 		8466486B226D2C8900214770 /* ExampleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466486A226D2C8900214770 /* ExampleApp.swift */; };
 		8466486D226D2C8900214770 /* VisualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466486C226D2C8900214770 /* VisualizerView.swift */; };
 		84664872226D2C8A00214770 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 84664871226D2C8A00214770 /* Assets.xcassets */; };
@@ -17,10 +20,11 @@
 		846648A1226D2D0400214770 /* ParallaxCurveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8466489D226D2D0300214770 /* ParallaxCurveTests.swift */; };
 		8482B2EF234710A900592858 /* ParallaxTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8482B2EE234710A900592858 /* ParallaxTransformTests.swift */; };
 		84A8284122AF0B610094E40F /* RxParallaxTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A8284022AF0B610094E40F /* RxParallaxTransformTests.swift */; };
+		A374545AC6D5C910AFB9DB82 /* Parallaxer in Frameworks */ = {isa = PBXBuildFile; productRef = 56FF5182318F6571101D555C /* Parallaxer */; };
+		B2447112EDD5825BB2DF9F90 /* Parallaxer in Frameworks */ = {isa = PBXBuildFile; productRef = EBB175446F0151D5952F69AE /* Parallaxer */; };
+		B920CCC5416AA8830BAAB043 /* ParallaxerRxSwift in Frameworks */ = {isa = PBXBuildFile; productRef = C8848F5F939DD8189BAA3119 /* ParallaxerRxSwift */; };
 		DE34076C46C24531BE322BCE /* Visualizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AC2207A757C4A05B9AE621F /* Visualizer.swift */; };
-		2F4AB593848744498BD1C833 /* SunsetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */; };
 		F7BCE266DEC54F7783AE2D18 /* CurvePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F64008AE8FA400D98AAF0A6 /* CurvePanel.swift */; };
-		7299B34BD2D245669F31E865 /* VisualizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF607A469D19461CA8075DEC /* VisualizerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,8 +38,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		1C288992DD405F50AC1B37FA /* Pods-Example.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Example.release.xcconfig"; path = "Target Support Files/Pods-Example/Pods-Example.release.xcconfig"; sourceTree = "<group>"; };
-		3375AD9C44370E17557E057F /* Pods-Example.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Example.debug.xcconfig"; path = "Target Support Files/Pods-Example/Pods-Example.debug.xcconfig"; sourceTree = "<group>"; };
+		4F64008AE8FA400D98AAF0A6 /* CurvePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurvePanel.swift; sourceTree = "<group>"; };
+		5AC2207A757C4A05B9AE621F /* Visualizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Visualizer.swift; sourceTree = "<group>"; };
 		84664867226D2C8900214770 /* Example.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Example.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8466486A226D2C8900214770 /* ExampleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleApp.swift; sourceTree = "<group>"; };
 		8466486C226D2C8900214770 /* VisualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualizerView.swift; sourceTree = "<group>"; };
@@ -51,14 +55,8 @@
 		848C41872656FE4800CB3DD8 /* LICENSE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = LICENSE.md; path = ../LICENSE.md; sourceTree = "<group>"; };
 		848C41882656FE5900CB3DD8 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = CHANGELOG.md; path = ../CHANGELOG.md; sourceTree = "<group>"; };
 		84A8284022AF0B610094E40F /* RxParallaxTransformTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RxParallaxTransformTests.swift; sourceTree = "<group>"; };
-		AA465713D640469C7CCFF889 /* Pods_Example.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Example.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		BDA48578579D35836208D009 /* Pods-Tests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tests.debug.xcconfig"; path = "Target Support Files/Pods-Tests/Pods-Tests.debug.xcconfig"; sourceTree = "<group>"; };
-		C4B6401FC14CFB1BA88750A0 /* Pods-Tests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tests.release.xcconfig"; path = "Target Support Files/Pods-Tests/Pods-Tests.release.xcconfig"; sourceTree = "<group>"; };
-		FD82554D6844B8B3F25FF332 /* Pods_Tests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Tests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-		5AC2207A757C4A05B9AE621F /* Visualizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Visualizer.swift; sourceTree = "<group>"; };
-		D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunsetView.swift; sourceTree = "<group>"; };
-		4F64008AE8FA400D98AAF0A6 /* CurvePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurvePanel.swift; sourceTree = "<group>"; };
 		CF607A469D19461CA8075DEC /* VisualizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualizerTests.swift; sourceTree = "<group>"; };
+		D26357C87A6D46EDA7AC9DAD /* SunsetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunsetView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,7 +64,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0B1793DAA06BF26963E02A22 /* Pods_Example.framework in Frameworks */,
+				B2447112EDD5825BB2DF9F90 /* Parallaxer in Frameworks */,
+				6F613A58562A0820FFA39BA2 /* ParallaxerSwiftUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -74,24 +73,16 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				459AA4B017AA8F5F9BE24B46 /* Pods_Tests.framework in Frameworks */,
+				A374545AC6D5C910AFB9DB82 /* Parallaxer in Frameworks */,
+				B920CCC5416AA8830BAAB043 /* ParallaxerRxSwift in Frameworks */,
+				6DFCEBCA28AD05BCF076C682 /* RxSwift in Frameworks */,
+				7F0A8EECC8C21DEFED6804AB /* RxBlocking in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		19C08FB43793BF7229138530 /* Pods */ = {
-			isa = PBXGroup;
-			children = (
-				3375AD9C44370E17557E057F /* Pods-Example.debug.xcconfig */,
-				1C288992DD405F50AC1B37FA /* Pods-Example.release.xcconfig */,
-				BDA48578579D35836208D009 /* Pods-Tests.debug.xcconfig */,
-				C4B6401FC14CFB1BA88750A0 /* Pods-Tests.release.xcconfig */,
-			);
-			path = Pods;
-			sourceTree = "<group>";
-		};
 		8401DFEF2347D43600ED129E /* Rx */ = {
 			isa = PBXGroup;
 			children = (
@@ -120,8 +111,6 @@
 				84664869226D2C8900214770 /* Example */,
 				8466487E226D2C8A00214770 /* Tests */,
 				84664868226D2C8900214770 /* Products */,
-				19C08FB43793BF7229138530 /* Pods */,
-				B9FCEE3C41115F6981C0546F /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -159,15 +148,6 @@
 			path = Tests;
 			sourceTree = "<group>";
 		};
-		B9FCEE3C41115F6981C0546F /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				AA465713D640469C7CCFF889 /* Pods_Example.framework */,
-				FD82554D6844B8B3F25FF332 /* Pods_Tests.framework */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
 		D41A133D15564FD5B7E50AEF /* Visualizer */ = {
 			isa = PBXGroup;
 			children = (
@@ -183,17 +163,19 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 84664884226D2C8A00214770 /* Build configuration list for PBXNativeTarget "Example" */;
 			buildPhases = (
-				3D4E2ECEECB4DA7E8022027A /* [CP] Check Pods Manifest.lock */,
 				84664863226D2C8900214770 /* Sources */,
 				84664864226D2C8900214770 /* Frameworks */,
 				84664865226D2C8900214770 /* Resources */,
-				2D45C97C13C2C7EF247643F5 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = Example;
+			packageProductDependencies = (
+				EBB175446F0151D5952F69AE /* Parallaxer */,
+				639B8D29FF221C8BB88DC1E8 /* ParallaxerSwiftUI */,
+			);
 			productName = Example;
 			productReference = 84664867226D2C8900214770 /* Example.app */;
 			productType = "com.apple.product-type.application";
@@ -202,11 +184,9 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 84664887226D2C8A00214770 /* Build configuration list for PBXNativeTarget "Tests" */;
 			buildPhases = (
-				6832E5B0489A58431C4D79CB /* [CP] Check Pods Manifest.lock */,
 				84664877226D2C8A00214770 /* Sources */,
 				84664878226D2C8A00214770 /* Frameworks */,
 				84664879226D2C8A00214770 /* Resources */,
-				B69B4956E28F40D86B3C9B2A /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -214,6 +194,12 @@
 				8466487D226D2C8A00214770 /* PBXTargetDependency */,
 			);
 			name = Tests;
+			packageProductDependencies = (
+				56FF5182318F6571101D555C /* Parallaxer */,
+				C8848F5F939DD8189BAA3119 /* ParallaxerRxSwift */,
+				FE5F2D97B5633C44D8FC6323 /* RxSwift */,
+				C995122C8F53489B022C6BF3 /* RxBlocking */,
+			);
 			productName = ExampleTests;
 			productReference = 8466487B226D2C8A00214770 /* Tests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -240,7 +226,7 @@
 				};
 			};
 			buildConfigurationList = 84664862226D2C8900214770 /* Build configuration list for PBXProject "Example" */;
-			compatibilityVersion = "Xcode 9.3";
+			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -248,6 +234,10 @@
 				Base,
 			);
 			mainGroup = 8466485E226D2C8900214770;
+			packageReferences = (
+				7D5D07FAF34F1D6FD6F3D3BF /* XCRemoteSwiftPackageReference "RxSwift" */,
+				0E0B3B4E9BE5BEA9A81B5533 /* XCLocalSwiftPackageReference ".." */,
+			);
 			productRefGroup = 84664868226D2C8900214770 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -275,87 +265,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		2D45C97C13C2C7EF247643F5 /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Example/Pods-Example-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Example/Pods-Example-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Example/Pods-Example-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-		3D4E2ECEECB4DA7E8022027A /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-Example-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		6832E5B0489A58431C4D79CB /* [CP] Check Pods Manifest.lock */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
-				"${PODS_ROOT}/Manifest.lock",
-			);
-			name = "[CP] Check Pods Manifest.lock";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-Tests-checkManifestLockResult.txt",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
-			showEnvVarsInLog = 0;
-		};
-		B69B4956E28F40D86B3C9B2A /* [CP] Embed Pods Frameworks */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Tests/Pods-Tests-frameworks-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			name = "[CP] Embed Pods Frameworks";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-Tests/Pods-Tests-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Tests/Pods-Tests-frameworks.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
-/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		84664863226D2C8900214770 /* Sources */ = {
@@ -512,7 +421,6 @@
 		};
 		84664885226D2C8A00214770 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 3375AD9C44370E17557E057F /* Pods-Example.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -531,7 +439,6 @@
 		};
 		84664886226D2C8A00214770 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 1C288992DD405F50AC1B37FA /* Pods-Example.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -550,7 +457,6 @@
 		};
 		84664888226D2C8A00214770 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = BDA48578579D35836208D009 /* Pods-Tests.debug.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
@@ -570,7 +476,6 @@
 		};
 		84664889226D2C8A00214770 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = C4B6401FC14CFB1BA88750A0 /* Pods-Tests.release.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
@@ -619,6 +524,57 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		0E0B3B4E9BE5BEA9A81B5533 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7D5D07FAF34F1D6FD6F3D3BF /* XCRemoteSwiftPackageReference "RxSwift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ReactiveX/RxSwift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.9.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		56FF5182318F6571101D555C /* Parallaxer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0E0B3B4E9BE5BEA9A81B5533 /* XCLocalSwiftPackageReference ".." */;
+			productName = Parallaxer;
+		};
+		639B8D29FF221C8BB88DC1E8 /* ParallaxerSwiftUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0E0B3B4E9BE5BEA9A81B5533 /* XCLocalSwiftPackageReference ".." */;
+			productName = ParallaxerSwiftUI;
+		};
+		C8848F5F939DD8189BAA3119 /* ParallaxerRxSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0E0B3B4E9BE5BEA9A81B5533 /* XCLocalSwiftPackageReference ".." */;
+			productName = ParallaxerRxSwift;
+		};
+		C995122C8F53489B022C6BF3 /* RxBlocking */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7D5D07FAF34F1D6FD6F3D3BF /* XCRemoteSwiftPackageReference "RxSwift" */;
+			productName = RxBlocking;
+		};
+		EBB175446F0151D5952F69AE /* Parallaxer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0E0B3B4E9BE5BEA9A81B5533 /* XCLocalSwiftPackageReference ".." */;
+			productName = Parallaxer;
+		};
+		FE5F2D97B5633C44D8FC6323 /* RxSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7D5D07FAF34F1D6FD6F3D3BF /* XCRemoteSwiftPackageReference "RxSwift" */;
+			productName = RxSwift;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8466485F226D2C8900214770 /* Project object */;
 }

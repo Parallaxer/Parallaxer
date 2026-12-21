@@ -1,7 +1,5 @@
-#if SWIFT_PACKAGE
-import ParallaxerRxSwift
-#endif
 import Parallaxer
+import ParallaxerRxSwift
 import RxBlocking
 import RxSwift
 import XCTest

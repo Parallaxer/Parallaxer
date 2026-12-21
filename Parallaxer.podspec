@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name                      = "Parallaxer"
-  s.version                   = "4.0.0"
+  s.version                   = "5.0.0"
   s.summary                   = "Craft interactive parallax effects in Swift."
   s.homepage                  = "https://github.com/Parallaxer/Parallaxer"
   s.license                   = "MIT"
