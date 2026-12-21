@@ -18,19 +18,33 @@ extension SceneObject {
 struct SunsetLayout {
     let sun: CGPoint
     let ridge: CGFloat
+    let hills: CGFloat
     let flock: CGPoint
     let trees: CGFloat
     let sparkle: CGFloat
     let cloud: CGPoint
+    let peakLight: Double
+    let pineLight: Double
+    let cloudCover: Double
+    let wingLift: CGFloat
 
-    init(_ motion: Visualizer.Scene) {
-        sun = motion[.sun].value(from: CGPoint(x: 232, y: 85), to: CGPoint(x: 174, y: 68))
-        // Leave room for Focus, Reverse and Window to travel from −50% to 150%.
-        ridge = motion[.peaks].value(from: 14, to: -14)
-        flock = motion[.birds].value(from: CGPoint(x: 110, y: 43), to: CGPoint(x: 246, y: 38))
-        trees = motion[.pines].value(from: 66, to: -66)
+    init(camera: ParallaxProgress, motion: Visualizer.Scene) {
+        // One pan for both tabs. Nearer layers travel farther at every input.
+        let pan: CGFloat = camera.value(from: 1, to: -1)
+        trees = 66 * pan
+        hills = 33 * pan
+        flock = CGPoint(x: 119 + 22 * pan, y: 42)
+        ridge = 14 * pan
+        cloud = CGPoint(x: 68 + 8 * pan, y: 24)
+        sun = CGPoint(x: 206 + 4 * pan, y: motion[.sun].value(from: 85, to: 68))
+
+        // The lighting ranges allow Reverse and Window to extrapolate from −50% to 150%.
+        peakLight = motion[.peaks].value(from: 0.4, to: 0.8)
+        pineLight = motion[.pines].value(from: 0.25, to: 1)
+        cloudCover = motion[.clouds].value(from: 0.5, to: 0.82)
         sparkle = motion[.stars].value(from: 1.6, to: 5)
-        cloud = motion[.clouds].value(from: CGPoint(x: 89, y: 24), to: CGPoint(x: 47, y: 24))
+        // A complete beat has the same pose on either side of a wrap.
+        wingLift = motion[.birds].morph(with: .oscillate(numberOfTimes: 1)).value(from: 5, to: -3)
     }
 
     func anchor(for object: SceneObject) -> CGPoint {
@@ -48,21 +62,23 @@ struct SunsetLayout {
 }
 
 struct SunsetView: View {
-    let motion: Visualizer.Scene
+    let layout: SunsetLayout
     let highlighted: SceneObject?
 
     var body: some View {
         Canvas { context, size in
             context.scaleBy(x: size.width / 360, y: size.height / 200)
-            let layout = SunsetLayout(motion)
             sky(in: context, layout: layout)
-            mountains(in: context, offset: layout.ridge)
+            mountains(in: context, offset: layout.ridge, light: layout.peakLight)
             lake(in: context, sun: layout.sun.x)
-            let hills = Self.hills.offsetBy(dx: layout.trees * 0.5, dy: 0)
+            let hills = Self.hills.offsetBy(dx: layout.hills, dy: 0)
             let foreground = Self.foreground.offsetBy(dx: layout.trees, dy: 0)
             context.fill(hills, with: .color(Color(rgb: 0x3D3A67)))
             // A narrow strip of light on each tree keeps the silhouettes legible.
-            context.fill(foreground, with: .linearGradient(
+            context.fill(foreground, with: .color(Color(rgb: 0x244659)))
+            var rim = context
+            rim.opacity = layout.pineLight
+            rim.fill(foreground, with: .linearGradient(
                 Gradient(colors: [SceneObject.pines.color, Color(rgb: 0x295669)]),
                 startPoint: CGPoint(x: 0, y: 80), endPoint: CGPoint(x: 0, y: 185)))
             context.fill(foreground.offsetBy(dx: -1.5, dy: 3), with: .linearGradient(
@@ -97,22 +113,27 @@ struct SunsetView: View {
             star(in: context, center: CGPoint(x: x, y: y), size: layout.sparkle * 0.74)
         }
         star(in: context, center: layout.brightStar, size: layout.sparkle)
-        clouds(in: context, center: layout.cloud)
+        var mist = context
+        mist.opacity = layout.cloudCover
+        clouds(in: mist, center: layout.cloud)
         context.fill(Path(ellipseIn: CGRect(x: center.x - 26, y: center.y - 26, width: 52, height: 52)),
                      with: .linearGradient(Gradient(colors: [Color(rgb: 0xFFF7C4), SceneObject.sun.color]),
                          startPoint: CGPoint(x: center.x, y: center.y - 20),
                          endPoint: CGPoint(x: center.x, y: center.y + 19)))
+        let bird = Self.bird(lift: layout.wingLift)
         for (dx, dy) in [(-17, 5), (0, 0), (15, 7)] {
-            let wing = Self.bird.offsetBy(dx: layout.flock.x + CGFloat(dx), dy: layout.flock.y + CGFloat(dy))
+            let wing = bird.offsetBy(dx: layout.flock.x + CGFloat(dx), dy: layout.flock.y + CGFloat(dy))
             context.stroke(wing, with: .color(Color(rgb: 0x382653)), lineWidth: 3.4)
             context.stroke(wing, with: .color(SceneObject.birds.color), lineWidth: 1.7)
         }
     }
 
-    static let bird = Path { wing in
-        wing.move(to: CGPoint(x: -6, y: -2))
-        wing.addQuadCurve(to: CGPoint(x: 0, y: 1.5), control: CGPoint(x: -2, y: -2))
-        wing.addQuadCurve(to: CGPoint(x: 6, y: -2), control: CGPoint(x: 2, y: -2))
+    static func bird(lift: CGFloat) -> Path {
+        Path { wing in
+            wing.move(to: CGPoint(x: -6, y: -lift))
+            wing.addQuadCurve(to: CGPoint(x: 0, y: 1.5), control: CGPoint(x: -2, y: -2))
+            wing.addQuadCurve(to: CGPoint(x: 6, y: -lift), control: CGPoint(x: 2, y: -2))
+        }
     }
 
     private func star(in context: GraphicsContext, center: CGPoint, size: CGFloat) {
@@ -145,7 +166,7 @@ struct SunsetView: View {
         }
     }
 
-    private func mountains(in context: GraphicsContext, offset: CGFloat) {
+    private func mountains(in context: GraphicsContext, offset: CGFloat, light intensity: Double) {
         var layer = context
         layer.translateBy(x: offset, y: 0)
         let peaks: [(Int, Int)] = [
@@ -166,7 +187,7 @@ struct SunsetView: View {
             }
             light.closeSubpath()
         }
-        layer.fill(light, with: .color(SceneObject.peaks.color))
+        layer.fill(light, with: .color(SceneObject.peaks.color.opacity(intensity)))
     }
 
     private func lake(in context: GraphicsContext, sun: CGFloat) {
@@ -185,7 +206,7 @@ struct SunsetView: View {
     private func label(_ object: SceneObject, at anchor: CGPoint, in context: GraphicsContext) {
         let color = object.color
         let below = object == .birds || object == .stars || object == .clouds
-        let center = CGPoint(x: min(319, max(41, anchor.x)), y: anchor.y + (below ? 29 : -28))
+        let center = CGPoint(x: min(307, max(53, anchor.x)), y: anchor.y + (below ? 29 : -28))
         var leader = Path()
         leader.move(to: anchor)
         leader.addLine(to: center)
@@ -195,11 +216,11 @@ struct SunsetView: View {
         let dot = Path(ellipseIn: CGRect(x: anchor.x - 3, y: anchor.y - 3, width: 6, height: 6))
         context.fill(dot, with: .color(color))
         context.stroke(dot, with: .color(ink), lineWidth: 1.5)
-        let tag = Path(roundedRect: CGRect(x: center.x - 31, y: center.y - 11, width: 62, height: 22),
+        let tag = Path(roundedRect: CGRect(x: center.x - 44, y: center.y - 11, width: 88, height: 22),
                        cornerRadius: 11)
         context.fill(tag, with: .color(ink))
         context.stroke(tag, with: .color(color), lineWidth: 1)
-        context.draw(Text(object.rawValue).font(.system(size: 12, weight: .semibold))
+        context.draw(Text(object.effect).font(.system(size: 12, weight: .semibold))
             .foregroundColor(color), at: center)
     }
 
@@ -249,7 +270,7 @@ struct SceneIcon: View {
             case .stars: Image(systemName: "sparkles")
             case .clouds: Image(systemName: "cloud.fill")
             case .birds:
-                SunsetView.bird.applying(.init(scaleX: 1.45, y: 1.45))
+                SunsetView.bird(lift: 2).applying(.init(scaleX: 1.45, y: 1.45))
                     .offsetBy(dx: 10, dy: 10)
                     .stroke(style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
             case .peaks:

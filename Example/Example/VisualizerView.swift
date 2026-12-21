@@ -31,7 +31,8 @@ struct VisualizerView: View {
                 let motion = panel == .curves
                     ? Visualizer.Scene(window: progress.window(visualizer.window))
                     : Visualizer.Scene(steps: steps)
-                let scene = scenePanel(range: visualizer.range, motion: motion)
+                let layout = SunsetLayout(camera: progress, motion: motion)
+                let scene = scenePanel(range: visualizer.range, layout: layout)
                 let picker = Picker("Operators", selection: $panel) {
                     Text("Transforms").tag(Panel.transforms)
                     Text("Curves").tag(Panel.curves)
@@ -97,7 +98,7 @@ struct VisualizerView: View {
         }
     }
 
-    private func scenePanel(range: ClosedRange<Double>, motion: Visualizer.Scene) -> some View {
+    private func scenePanel(range: ClosedRange<Double>, layout: SunsetLayout) -> some View {
         VStack(spacing: 14) {
             HStack {
                 Label("Parallaxer", systemImage: "square.3.layers.3d")
@@ -121,7 +122,7 @@ struct VisualizerView: View {
             }
 
             VStack(spacing: 0) {
-                SunsetView(motion: motion, highlighted: panel == .curves ? selectedCurve : selectedTransform)
+                SunsetView(layout: layout, highlighted: panel == .curves ? selectedCurve : selectedTransform)
                 HStack(spacing: 14) {
                     if let fixedInput = fixedInput {
                         Label("Fixed input", systemImage: "lock.fill")
@@ -130,7 +131,7 @@ struct VisualizerView: View {
                     } else {
                         Text("Input")
                         Slider(value: $input, in: range) { Text("Input") }
-                            .accessibilityHint("Moves the landscape and updates the operator readouts")
+                            .accessibilityHint("Pans the landscape and updates the operator readouts")
                         Text(String(format: "%.4g", input))
                             .foregroundStyle(Color.peach)
                             .frame(minWidth: 46, alignment: .trailing)
@@ -171,7 +172,7 @@ struct SceneButton<Content: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(selected ? "Hides the label" : "Labels the \(object.rawValue.lowercased()) in the landscape")
+        .accessibilityHint(selected ? "Hides the label" : "Shows the \(object.effect.lowercased()) label in the landscape")
     }
 }
 

@@ -92,14 +92,65 @@ final class VisualizerTests: XCTestCase {
         XCTAssertEqual(scene[.stars].position, 1)
     }
 
-    func testObjectAnchorsStayOnScreenAcrossBothPanels() throws {
+    private func layouts(at input: Double) throws -> (transforms: SunsetLayout, curves: SunsetLayout) {
         let demo = try XCTUnwrap(Visualizer.interactive)
+        let steps = demo.steps(for: input)
+        let camera = try XCTUnwrap(steps.first).transform.progress
+        return (SunsetLayout(camera: camera, motion: .init(steps: steps)),
+                SunsetLayout(camera: camera, motion: .init(window: camera.window(demo.window))))
+    }
+
+    func testPanKeepsDepthOrderAndNeverStallsOnEitherTab() throws {
+        func positions(_ layout: SunsetLayout) -> [CGFloat] {
+            [layout.sun.x, layout.cloud.x, layout.ridge, layout.flock.x, layout.hills, layout.trees]
+        }
+        var previous = positions(try layouts(at: 0).transforms)
+        var previousInput = 0
+        for input in Array(1...100) + (0..<100).reversed() {
+            let pair = try layouts(at: Double(input))
+            let current = positions(pair.transforms)
+            XCTAssertEqual(current, positions(pair.curves), "Changing tabs at \(input) moved the camera")
+            let direction: CGFloat = input > previousInput ? -1 : 1
+            var fartherTravel: CGFloat = 0
+            for (before, after) in zip(previous, current) {
+                let distance = (after - before) * direction
+                XCTAssertGreaterThan(distance, fartherTravel, "Lost depth order at \(input)")
+                fartherTravel = distance
+            }
+            previous = current
+            previousInput = input
+        }
+    }
+
+    func testClampAndEaseHoldPineLightWhilePanningContinues() throws {
+        let start = try layouts(at: 0)
+        let quarter = try layouts(at: 25)
+        let end = try layouts(at: 100)
+        for (low, middle, high) in [(start.transforms, quarter.transforms, end.transforms),
+                                    (start.curves, quarter.curves, end.curves)] {
+            XCTAssertEqual(low.pineLight, middle.pineLight)
+            XCTAssertGreaterThan(low.trees, middle.trees)
+            XCTAssertGreaterThan(high.pineLight, middle.pineLight)
+        }
+        XCTAssertLessThan(start.transforms.peakLight, end.transforms.peakLight)
+        XCTAssertGreaterThan(start.curves.peakLight, end.curves.peakLight)
+    }
+
+    func testBirdsFinishEachWingbeatWithoutJumpingAtWrap() throws {
+        for seam in [25.0, 75.0] {
+            let before = try layouts(at: seam - 0.01).curves
+            let after = try layouts(at: seam + 0.01).curves
+            XCTAssertEqual(before.wingLift, after.wingLift, accuracy: 0.001)
+            XCTAssertEqual(before.flock.x, after.flock.x, accuracy: 0.01)
+        }
+        XCTAssertGreaterThan(try layouts(at: 25).curves.wingLift, try layouts(at: 50).curves.wingLift)
+    }
+
+    func testObjectAnchorsStayOnScreenAcrossBothPanels() throws {
         let canvas = CGRect(x: 0, y: 0, width: 360, height: 200)
         for input in 0...100 {
-            let steps = demo.steps(for: Double(input))
-            let local = try XCTUnwrap(steps.first).transform.progress.window(demo.window)
-            for scene in [Visualizer.Scene(steps: steps), Visualizer.Scene(window: local)] {
-                let layout = SunsetLayout(scene)
+            let pair = try layouts(at: Double(input))
+            for layout in [pair.transforms, pair.curves] {
                 for object in SceneObject.allCases {
                     XCTAssertTrue(canvas.contains(layout.anchor(for: object)), "\(object) at \(input)")
                 }

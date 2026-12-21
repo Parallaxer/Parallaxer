@@ -8,6 +8,17 @@ enum SceneObject: String, CaseIterable {
     case pines = "Pines"
     case stars = "Stars"
     case clouds = "Clouds"
+
+    var effect: String {
+        switch self {
+        case .sun: return "Sun height"
+        case .peaks: return "Peak light"
+        case .birds: return "Wingbeat"
+        case .pines: return "Pine light"
+        case .stars: return "Star glow"
+        case .clouds: return "Cloud cover"
+        }
+    }
 }
 
 /// Both examples use the same transforms with different input ranges.
@@ -99,7 +110,7 @@ struct Visualizer {
         }
     }
 
-    /// The readouts and the illustration use the same progress for each object.
+    /// Local effects share the readouts' progress. Camera travel is independent.
     struct Scene {
         private let outputs: [SceneObject: ParallaxProgress]
 
@@ -116,7 +127,7 @@ struct Visualizer {
         }
 
         subscript(_ object: SceneObject) -> ParallaxProgress {
-            // Unassigned scenery (the clouds on Transforms) stays centered.
+            // Cloud cover on Transforms stays at its midpoint.
             outputs[object] ?? ParallaxProgress(position: 0.5)
         }
     }

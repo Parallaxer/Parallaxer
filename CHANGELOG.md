@@ -19,6 +19,7 @@
 
 ### Bug Fixes
 
+- Keep the demo's foreground moving faster than the distant scenery across the full slider range on both tabs. The operator curves control lighting, sun height and wingbeats independently of camera travel.
 - Fix a rounding error that could wrap a diagonal `CGPoint` endpoint to nearly 1. Point projection now scales very small and large spans before squaring. Interpolation returns the original endpoints at positions 0 and 1.
 - Preserve synchronous inputs when configuration is immediately available.
 - Keep each Visualizer row in sync with one input sample. The cursor hides when space is insufficient, centers at an exact fit and reappears on resize without a new input.
