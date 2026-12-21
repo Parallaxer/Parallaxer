@@ -21,7 +21,7 @@ struct SunsetLayout {
     let hills: CGFloat
     let flock: CGPoint
     let trees: CGFloat
-    let sparkle: CGFloat
+    let starOpacity: Double
     let cloudLayerX: CGFloat
     let cloud: CGPoint
     let peakLight: Double
@@ -44,8 +44,7 @@ struct SunsetLayout {
         cloud = CGPoint(x: cloudLayerX + drift, y: 24)
         peakLight = motion[.peaks].value(from: 0.4, to: 0.8)
         pineLight = motion[.pines].value(from: 0.25, to: 1)
-        // Focus can extrapolate in the readout. Keep the visible star size bounded.
-        sparkle = motion[.stars].morph(with: .clampToUnitInterval).value(from: 1.6, to: 5)
+        starOpacity = motion[.stars].morph(with: .clampToUnitInterval).position
         wingLift = motion[.birds].value(from: 5, to: -3)
     }
 
@@ -115,17 +114,11 @@ struct SunsetView: View {
         context.fill(Path(horizon), with: .radialGradient(
             Gradient(colors: [Color(rgb: 0xFFDE91), .clear]),
             center: center, startRadius: 2, endRadius: 104))
-        for i in 0..<42 {
-            let x = CGFloat((i * 97) % 360)
-            let y = CGFloat((i * i * 19 + i * 7) % 59)
-            let d: CGFloat = i.isMultiple(of: 5) ? 1.5 : 0.8
-            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)),
-                         with: .color(.white.opacity(0.7)))
+        if layout.starOpacity > 0 {
+            var stars = context
+            stars.opacity = layout.starOpacity
+            starField(in: stars)
         }
-        for (x, y) in [(30, 37), (112, 10), (212, 26), (288, 12), (334, 39)] {
-            star(in: context, center: CGPoint(x: x, y: y), size: layout.sparkle * 0.74)
-        }
-        star(in: context, center: layout.brightStar, size: layout.sparkle)
         var mist = context
         mist.opacity = 0.66
         clouds(in: mist, center: layout.cloud)
@@ -147,6 +140,20 @@ struct SunsetView: View {
             wing.addQuadCurve(to: CGPoint(x: 0, y: 1.5), control: CGPoint(x: -2, y: -2))
             wing.addQuadCurve(to: CGPoint(x: 6, y: -lift), control: CGPoint(x: 2, y: -2))
         }
+    }
+
+    private func starField(in context: GraphicsContext) {
+        for i in 0..<42 {
+            let x = CGFloat((i * 97) % 360)
+            let y = CGFloat((i * i * 19 + i * 7) % 59)
+            let d: CGFloat = i.isMultiple(of: 5) ? 1.5 : 0.8
+            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)),
+                         with: .color(.white.opacity(0.7)))
+        }
+        for (x, y) in [(30, 37), (112, 10), (212, 26), (288, 12), (334, 39)] {
+            star(in: context, center: CGPoint(x: x, y: y), size: 3.7)
+        }
+        star(in: context, center: layout.brightStar, size: 5)
     }
 
     private func star(in context: GraphicsContext, center: CGPoint, size: CGFloat) {

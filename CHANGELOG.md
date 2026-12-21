@@ -17,7 +17,7 @@
 - Rewrite the iOS demo in SwiftUI and replace the two playground pages with interactive and fixed-input previews in [VisualizerView.swift](Example/Example/VisualizerView.swift).
 - Add a Curves preview and tab with a shared progress window and five matching tracks for Wrap, Mirror, Reverse, Ease In Out and a custom curve. Tap a row to label its color-coded object in the scene.
 - Use Mirror for the wing stroke and Wrap for repeating clouds on Curves. The sun rises steadily with the shared window.
-- Use Oscillate for three full wingbeats across the slider and Focus for the star glow in the middle half of the range.
+- Use Oscillate for three full wingbeats across the slider. Fade the stars as the sun rises, linearly with Focus and quadratically with Custom fade.
 
 ### Bug Fixes
 

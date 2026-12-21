@@ -7,7 +7,7 @@ struct CurvePanel: View {
     @Binding var selection: SceneObject?
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.verticalSizeClass) private var verticalSize
-    @ScaledMetric(relativeTo: .headline) private var nameWidth: CGFloat = 98
+    @ScaledMetric(relativeTo: .headline) private var nameWidth: CGFloat = 108
 
     private var stacked: Bool { textSize >= .xxLarge }
 

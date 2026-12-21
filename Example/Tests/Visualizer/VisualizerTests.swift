@@ -57,13 +57,13 @@ final class VisualizerTests: XCTestCase {
     }
 
     func testEasingAndCustomCurvesClampBeforeMapping() {
-        for (position, eased, squared) in [
-            (-0.5, 0.0, 0.0), (0.2, 0.09549150281252627, 0.04),
-            (0.5, 0.5, 0.25), (1.5, 1.0, 1.0)
+        for (position, eased, brightness) in [
+            (-0.5, 0.0, 1.0), (0.2, 0.09549150281252627, 0.64),
+            (0.5, 0.5, 0.25), (1.5, 1.0, 0.0)
         ] {
             let local = ParallaxProgress(position: position)
             XCTAssertEqual(Visualizer.Curve.easeInOut.apply(to: local).position, eased, accuracy: 1e-12)
-            XCTAssertEqual(Visualizer.Curve.custom.apply(to: local).position, squared, accuracy: 1e-12)
+            XCTAssertEqual(Visualizer.Curve.custom.apply(to: local).position, brightness, accuracy: 1e-12)
         }
     }
 
@@ -72,11 +72,12 @@ final class VisualizerTests: XCTestCase {
         let steps = demo.steps(for: 35)
         XCTAssertEqual(steps.map(\.object), [.sun, .peaks, .stars, .pines, .birds])
         let scene = Visualizer.Scene(steps: steps)
-        for step in steps {
+        for step in steps where step.object != .stars {
             XCTAssertEqual(scene[step.object], step.transform.progress)
         }
+        XCTAssertEqual(scene[.stars].position, 0.8, accuracy: 1e-12)
         let start = Visualizer.Scene(steps: demo.steps(for: 0))
-        XCTAssertEqual(start[.stars].position, -0.5)
+        XCTAssertEqual(start[.stars].position, 1.5)
         XCTAssertEqual(start[.pines].position, 0)
         XCTAssertEqual(start[.clouds], scene[.clouds])
     }
@@ -89,7 +90,7 @@ final class VisualizerTests: XCTestCase {
         XCTAssertEqual(scene[.sun].position, 1)
         XCTAssertEqual(scene[.peaks].position, 0)
         XCTAssertEqual(scene[.pines].position, 1)
-        XCTAssertEqual(scene[.stars].position, 1)
+        XCTAssertEqual(scene[.stars].position, 0)
     }
 
     private func layouts(at input: Double) throws -> (transforms: SunsetLayout, curves: SunsetLayout) {
@@ -146,10 +147,26 @@ final class VisualizerTests: XCTestCase {
         }
     }
 
-    func testFocusBrightensStarsOnlyWithinTheMiddleHalf() throws {
-        for (input, size) in [(0.0, 1.6), (25, 1.6), (50, 3.3), (75, 5), (100, 5)] {
-            let layout = try layouts(at: input).transforms
-            XCTAssertEqual(layout.sparkle, CGFloat(size), accuracy: 1e-10)
+    func testStarsFadeAsTheSunRisesOnBothTabs() throws {
+        for (input, focused, custom) in [
+            (0.0, 1.0, 1.0), (25, 1, 1), (35, 0.8, 0.64),
+            (50, 0.5, 0.25), (75, 0, 0), (100, 0, 0)
+        ] {
+            let pair = try layouts(at: input)
+            XCTAssertEqual(pair.transforms.starOpacity, focused, accuracy: 1e-12)
+            XCTAssertEqual(pair.curves.starOpacity, custom, accuracy: 1e-12)
+        }
+    }
+
+    func testStarTrackMatchesTheSkyInBothDirections() throws {
+        let demo = try XCTUnwrap(Visualizer.interactive)
+        for input in Array(0...100) + (0..<100).reversed() {
+            let pair = try layouts(at: Double(input))
+            let window = ParallaxProgress(position: Double(input) / 100).window(demo.window)
+            let brightness = Visualizer.Curve.custom.apply(to: window).position
+            XCTAssertEqual(pair.curves.starOpacity, brightness, accuracy: 1e-12)
+            XCTAssertEqual(pair.curves.starOpacity, pair.transforms.starOpacity * pair.transforms.starOpacity,
+                           accuracy: 1e-12)
         }
     }
 

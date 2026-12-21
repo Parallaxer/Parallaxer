@@ -69,7 +69,7 @@ struct Visualizer {
         case mirror = "Mirror"
         case reverse = "Reverse"
         case easeInOut = "Ease In Out"
-        case custom = "Custom p²"
+        case custom = "Custom fade"
 
         var object: SceneObject {
             switch self {
@@ -92,7 +92,10 @@ struct Visualizer {
             case .easeInOut:
                 return local.morph(with: .clampToUnitInterval).morph(with: .easeInOut)
             case .custom:
-                return local.morph(with: .clampToUnitInterval).morph(with: .custom { $0 * $0 })
+                // Square the remaining darkness so the stars fade quickly after dawn.
+                return local.morph(with: .clampToUnitInterval).morph(with: .custom { p in
+                    (1 - p) * (1 - p)
+                })
             }
         }
     }
@@ -111,12 +114,15 @@ struct Visualizer {
         }
     }
 
-    /// Local effects share the readouts' progress. Camera travel is independent.
+    /// Local effects use the operator outputs. Camera travel is independent.
     struct Scene {
         private let outputs: [SceneObject: ParallaxProgress]
 
         init(steps: [Step]) {
-            outputs = Dictionary(uniqueKeysWithValues: steps.map { ($0.object, $0.transform.progress) })
+            var outputs = Dictionary(uniqueKeysWithValues: steps.map { ($0.object, $0.transform.progress) })
+            // Focus measures increasing daylight. The stars show the light that's left.
+            outputs[.stars] = outputs[.stars]?.morph(with: .reverse)
+            self.outputs = outputs
         }
 
         init(window: ParallaxProgress) {

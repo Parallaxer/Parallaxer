@@ -37,7 +37,7 @@ open Example.xcworkspace
 Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try the SwiftUI previews.
 
 - **Interactive** starts at 35 on the **Transforms** tab. Tap **Oscillate** and drag from 0 to 100 to see three complete wingbeats. Oscillate uses the full normalized input, so the wings keep moving even when Clamp reaches a limit. The reset button returns to 35.
-- **Curves** moves five icons along matching tracks. The shared window maps inputs 25 through 75 to 0% through 100%. Drag past 75 and watch the cloud wrap to the start, the bird turn back and the peaks move past 0%. Ease In Out and Custom p² stay at 100% because both clamp their input first.
+- **Curves** moves five icons along matching tracks. The shared window maps inputs 25 through 75 to 0% through 100%. Drag past 75 and watch the cloud wrap to the start, the bird turn back and the peaks move past 0%. Ease In Out stays at 100% and Custom fade stays at 0%.
 - **Fixed input** uses 7 on a scale from 0 to 10. Compare it with 70 in the interactive preview. Both produce the same positions.
 
 Press **⌘R** to run the interactive example on iOS 15 or later. If the canvas reports “New build system required” after updating an open project, close and reopen `Example.xcworkspace`.
@@ -52,12 +52,14 @@ Each row shares a color and icon with its object. Tap a row to label the effect 
 | Light on the coral peaks | Relate | Reverse |
 | Blue birds' wingbeat | Oscillate × 3 | Mirror |
 | Light on the mint pines | Clamp | Ease In Out |
-| Violet star glow | Focus | Custom p² |
+| Violet star glow | Focus | Custom fade |
 | Pink cloud drift | Camera only | Wrap |
 
-On **Transforms**, Focus brightens the stars between 25 and 75. The glow stays within its visual limits while the readout shows values below 0% and above 100%. Clamp limits the light on the pines as the trees continue past the hills.
+On **Transforms**, Focus measures daylight and the stars fade linearly as the sun rises from input 25 to 75. The Focus readout still shows values below 0% and above 100%. Clamp limits the light on the pines as the trees continue past the hills.
 
-On **Curves**, the sun rises steadily as the input increases. Mirror reverses the wing stroke at 25 and 75. The clouds repeat so the sky stays continuous each time Wrap resets. The solid section of each [track](Example/Example/CurvePanel.swift) spans 0% to 100%. The dotted extensions show where Reverse can travel outside that range.
+On **Curves**, Custom fade shows the remaining starlight as `(1 − p)²`, where `p` is the window progress clamped to 0…1. At input 50 the stars have 50% opacity on Transforms and 25% on Curves.
+
+Mirror reverses the wing stroke at 25 and 75. The clouds repeat so the sky stays continuous each time Wrap resets. The solid section of each [track](Example/Example/CurvePanel.swift) spans 0% to 100%. The dotted extensions show where Reverse can travel outside that range.
 
 [SunsetView.swift](Example/Example/SunsetView.swift) uses normalized input for camera travel and the outputs from [Visualizer.swift](Example/Example/Visualizer.swift) for each object's effect.
 
