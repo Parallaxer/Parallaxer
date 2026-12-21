@@ -184,13 +184,16 @@ final class VisualizerTests: XCTestCase {
         XCTAssertEqual(CurveTrack.center(for: -0.5, width: 0), 0)
     }
 
-    func testObjectAnchorsStayOnScreenAcrossBothPanels() throws {
+    func testObjectAnchorsAndLabelsStayOnScreenAcrossBothPanels() throws {
         let canvas = CGRect(x: 0, y: 0, width: 360, height: 200)
+        // The 88 × 22 label and its outline must fit around the center.
+        let labelBounds = canvas.insetBy(dx: 45, dy: 12)
         for input in 0...100 {
             let pair = try layouts(at: Double(input))
             for layout in [pair.transforms, pair.curves] {
                 for object in SceneObject.allCases {
                     XCTAssertTrue(canvas.contains(layout.anchor(for: object)), "\(object) at \(input)")
+                    XCTAssertTrue(labelBounds.contains(layout.labelCenter(for: object)), "\(object) at \(input)")
                 }
             }
         }

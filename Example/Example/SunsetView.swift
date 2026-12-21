@@ -60,6 +60,17 @@ struct SunsetLayout {
         }
     }
 
+    func labelCenter(for object: SceneObject) -> CGPoint {
+        let anchor = anchor(for: object)
+        if object == .stars || object == .clouds {
+            // Leave the flock visible below the sky labels throughout the pan.
+            return CGPoint(x: min(307, anchor.x + 72), y: anchor.y)
+        }
+        // The sun continues rising past the upper end of the shared window.
+        let y = object == .birds ? anchor.y + 29 : max(15, anchor.y - 28)
+        return CGPoint(x: min(307, max(53, anchor.x)), y: y)
+    }
+
     let brightStar = CGPoint(x: 154, y: 17)
 }
 
@@ -87,7 +98,7 @@ struct SunsetView: View {
                 Gradient(colors: [Color(rgb: 0x244659), Color(rgb: 0x14152F)]),
                 startPoint: CGPoint(x: 0, y: 76), endPoint: CGPoint(x: 0, y: 190)))
             if let highlighted {
-                label(highlighted, at: layout.anchor(for: highlighted), in: context)
+                label(highlighted, in: context)
             }
         }
         .aspectRatio(1.8, contentMode: .fit)
@@ -205,16 +216,10 @@ struct SunsetView: View {
         }
     }
 
-    private func label(_ object: SceneObject, at anchor: CGPoint, in context: GraphicsContext) {
+    private func label(_ object: SceneObject, in context: GraphicsContext) {
         let color = object.color
-        let center: CGPoint
-        if object == .stars || object == .clouds {
-            // Leave the flock visible below the sky labels throughout the pan.
-            center = CGPoint(x: min(307, anchor.x + 72), y: anchor.y)
-        } else {
-            let below = object == .birds
-            center = CGPoint(x: min(307, max(53, anchor.x)), y: anchor.y + (below ? 29 : -28))
-        }
+        let anchor = layout.anchor(for: object)
+        let center = layout.labelCenter(for: object)
         var leader = Path()
         leader.move(to: anchor)
         leader.addLine(to: center)
