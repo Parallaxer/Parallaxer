@@ -4,68 +4,53 @@ import SwiftUI
 struct CurvePanel: View {
     let progress: ParallaxProgress
     let window: ParallaxInterval<Double>
-    @Binding var selection: Visualizer.Curve
+    let motion: Visualizer.Scene
+    @Binding var selection: SceneObject?
     @Environment(\.dynamicTypeSize) private var textSize
     @ScaledMetric(relativeTo: .headline) private var nameWidth: CGFloat = 96
     @ScaledMetric(relativeTo: .subheadline) private var readoutWidth: CGFloat = 70
 
     var body: some View {
-        let local = progress.window(window)
         VStack(spacing: 6) {
-            HStack {
+            SceneButton(object: .clouds, selection: $selection) {
                 Text("Window").font(.headline)
                 Text("\(percent(window.from)) → \(percent(window.to))")
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
-                Text(percent(local.position))
-                    .foregroundStyle((0...1).contains(local.position) ? Color.lavender : Color.peach)
+                Text(percent(motion[.clouds].position))
+                    .foregroundStyle(SceneObject.clouds.color)
             }
             .font(.subheadline.monospacedDigit())
-            .padding(.vertical, 6)
-            .accessibilityElement(children: .combine)
 
             ForEach(Visualizer.Curve.allCases, id: \.self) { curve in
-                let output = curve.apply(to: local)
-                let selected = selection == curve
-                let color = selected ? Color.peach : Color.lavender
-                Button {
-                    selection = curve
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(selected ? Color.peach : .white.opacity(0.35))
+                let output = motion[curve.object]
+                let color = curve.object.color
+                SceneButton(object: curve.object, selection: $selection) {
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(curve.rawValue)
                             .font(.headline)
-                            .frame(minWidth: textSize.isAccessibilitySize ? nil : nameWidth, alignment: .leading)
-                        Spacer(minLength: 0)
-                        if !textSize.isAccessibilitySize {
-                            CurvePlot(curve: curve, window: window, input: progress, output: output)
-                                .frame(maxWidth: 132)
-                                .foregroundStyle(color)
-                        }
-                        Text(percent(output.position))
-                            .font(.subheadline.monospacedDigit())
+                        Text(curve.object.rawValue)
+                            .font(.caption)
                             .foregroundStyle(color)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .frame(width: textSize.isAccessibilitySize ? nil : readoutWidth, alignment: .trailing)
                     }
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 52)
-                    .background(selected ? Color.peach.opacity(0.11) : .white.opacity(0.045),
-                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .contentShape(Rectangle())
+                    .frame(minWidth: textSize.isAccessibilitySize ? nil : nameWidth, alignment: .leading)
+                    Spacer(minLength: 0)
+                    if !textSize.isAccessibilitySize {
+                        CurvePlot(curve: curve, window: window, input: progress, output: output)
+                            .frame(maxWidth: 132)
+                            .foregroundStyle(color)
+                    }
+                    Text(percent(output.position))
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(color)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: textSize.isAccessibilitySize ? nil : readoutWidth, alignment: .trailing)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(curve.rawValue)
+                .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityLabel("\(curve.rawValue), \(curve.object.rawValue)")
                 .accessibilityValue(percent(output.position))
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityHint("Uses this curve to move the landscape")
             }
-            Text("Tap a curve to move the landscape.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.top, 6)
         }
     }
 

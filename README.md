@@ -37,12 +37,23 @@ open Example.xcworkspace
 Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try the SwiftUI previews.
 
 - **Interactive** starts at 35 on the **Transforms** tab. Drag the slider to move the landscape and follow one input through normalization, remapping, focus, clamping and oscillation. At 50, the focused value is 5 and the oscillating value is 10. The reset button returns to 35.
-- **Curves** opens the second tab. Tap a curve to drive the landscape. Each graph applies its curve independently to the same 25%–75% progress window. At input 75, the window reaches 100%. Wrap restarts at 0%, Mirror turns back from 100%, and Reverse reaches 0% and continues below it. Ease In Out and the custom square curve clamp before mapping.
+- **Curves** applies each curve independently to the same 25%–75% progress window. At input 75, Wrap restarts the birds at 0%, Mirror turns the sun back from 100%, and Reverse takes the peaks through 0%. Ease In Out and the custom square curve clamp before mapping.
 - **Fixed input** uses 7 on a scale from 0 to 10. Compare it with 70 in the interactive preview. Both produce the same positions.
 
 Press **⌘R** to run the interactive example on iOS 15 or later. If the canvas reports “New build system required” after updating an open project, close and reopen `Example.xcworkspace`.
 
-[Visualizer.swift](Example/Example/Visualizer.swift) contains the transform chain and curves. [CurvePanel.swift](Example/Example/CurvePanel.swift) plots input horizontally and output vertically. [SunsetView.swift](Example/Example/SunsetView.swift) maps the selected progress to different distances for the sun, mountains and trees. The artwork and transform cursors stay in bounds while the readouts preserve extrapolation.
+Each row shares a color and icon with its object. Tap a row to label that object in the scene, then drag the slider to follow it. Tap the row again to hide the label. All objects keep responding to their own operators.
+
+| Scene object | Transforms | Curves |
+| --- | --- | --- |
+| Gold sun | Normalize | Mirror |
+| Coral peaks | Relate | Reverse |
+| Blue birds | Focus | Wrap |
+| Mint pines | Clamp | Ease In Out |
+| Violet stars | Oscillate | Custom p² |
+| Pink clouds | Stationary | Window |
+
+[Visualizer.swift](Example/Example/Visualizer.swift) pairs each object with its progress. [CurvePanel.swift](Example/Example/CurvePanel.swift) plots input horizontally and output vertically. [SunsetView.swift](Example/Example/SunsetView.swift) uses the same outputs for motion and star brightness. Drag below 25 on **Transforms** to see the pines stop while the birds keep moving as Focus goes negative.
 
 ## Overview
 

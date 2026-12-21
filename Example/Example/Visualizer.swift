@@ -1,6 +1,15 @@
 import Foundation
 import Parallaxer
 
+enum SceneObject: String, CaseIterable {
+    case sun = "Sun"
+    case peaks = "Peaks"
+    case birds = "Birds"
+    case pines = "Pines"
+    case stars = "Stars"
+    case clouds = "Clouds"
+}
+
 /// Both examples use the same transforms with different input ranges.
 struct Visualizer {
     static let interactive = Visualizer(range: 0...100)
@@ -34,11 +43,11 @@ struct Visualizer {
         let oscillating = clamped.morph(with: .oscillate(numberOfTimes: 3))
 
         return [
-            Step(title: "Normalize", detail: source.label, transform: normalized),
-            Step(title: "Relate", detail: destination.label, transform: related),
-            Step(title: "Focus", detail: focus.label, transform: focused),
-            Step(title: "Clamp", detail: "0…1", transform: clamped),
-            Step(title: "Oscillate", detail: "× 3", transform: oscillating)
+            Step(title: "Normalize", detail: source.label, transform: normalized, object: .sun),
+            Step(title: "Relate", detail: destination.label, transform: related, object: .peaks),
+            Step(title: "Focus", detail: focus.label, transform: focused, object: .birds),
+            Step(title: "Clamp", detail: "0…1", transform: clamped, object: .pines),
+            Step(title: "Oscillate", detail: "× 3", transform: oscillating, object: .stars)
         ]
     }
 
@@ -49,6 +58,16 @@ struct Visualizer {
         case reverse = "Reverse"
         case easeInOut = "Ease In Out"
         case custom = "Custom p²"
+
+        var object: SceneObject {
+            switch self {
+            case .wrap: return .birds
+            case .mirror: return .sun
+            case .reverse: return .peaks
+            case .easeInOut: return .pines
+            case .custom: return .stars
+            }
+        }
 
         func apply(to local: ParallaxProgress) -> ParallaxProgress {
             switch self {
@@ -70,12 +89,35 @@ struct Visualizer {
         let title: String
         let detail: String
         let transform: ParallaxTransform<Double>
+        let object: SceneObject
 
         var readout: String {
             let value = transform.parallaxValue()
             let percentage = transform.position * 100
             guard value.isFinite, percentage.isFinite else { return "—" }
             return String(format: "%.4g (%.4g%%)", value, percentage)
+        }
+    }
+
+    /// The readouts and the illustration use the same progress for each object.
+    struct Scene {
+        private let outputs: [SceneObject: ParallaxProgress]
+
+        init(steps: [Step]) {
+            outputs = Dictionary(uniqueKeysWithValues: steps.map { ($0.object, $0.transform.progress) })
+        }
+
+        init(window: ParallaxProgress) {
+            var outputs: [SceneObject: ParallaxProgress] = [.clouds: window]
+            for curve in Curve.allCases {
+                outputs[curve.object] = curve.apply(to: window)
+            }
+            self.outputs = outputs
+        }
+
+        subscript(_ object: SceneObject) -> ParallaxProgress {
+            // Unassigned scenery (the clouds on Transforms) stays centered.
+            outputs[object] ?? ParallaxProgress(position: 0.5)
         }
     }
 }

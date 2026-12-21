@@ -11,7 +11,8 @@ struct VisualizerView: View {
 
     private static let initialInput = 35.0
     @State private var input = initialInput
-    @State private var curve = Visualizer.Curve.mirror
+    @State private var selectedTransform: SceneObject?
+    @State private var selectedCurve: SceneObject?
     @State private var panel: Panel
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.dynamicTypeSize) private var textSize
@@ -27,18 +28,16 @@ struct VisualizerView: View {
             let steps = visualizer.steps(for: fixedInput ?? input)
             if let source = steps.first {
                 let progress = source.transform.progress
-                let local = progress.window(visualizer.window)
-                // Reverse can extrapolate. Only the artwork needs to stay inside the canvas.
                 let motion = panel == .curves
-                    ? curve.apply(to: local).morph(with: .clampToUnitInterval)
-                    : progress
-                let scene = scenePanel(range: visualizer.range, progress: motion)
+                    ? Visualizer.Scene(window: progress.window(visualizer.window))
+                    : Visualizer.Scene(steps: steps)
+                let scene = scenePanel(range: visualizer.range, motion: motion)
                 let picker = Picker("Operators", selection: $panel) {
                     Text("Transforms").tag(Panel.transforms)
                     Text("Curves").tag(Panel.curves)
                 }
                 .pickerStyle(.segmented)
-                let rows = operatorRows(steps: steps, progress: progress, window: visualizer.window)
+                let rows = operatorRows(steps: steps, motion: motion, progress: progress, window: visualizer.window)
                 let controls = VStack(spacing: 12) {
                     picker
                     ScrollView { rows }
@@ -76,23 +75,29 @@ struct VisualizerView: View {
         }
     }
 
-    @ViewBuilder
-    private func operatorRows(steps: [Visualizer.Step], progress: ParallaxProgress,
-                              window: ParallaxInterval<Double>) -> some View {
-        switch panel {
-        case .transforms:
-            VStack(spacing: 18) {
-                ForEach(steps, id: \.title) { step in
-                    TransformRow(step: step)
+    private func operatorRows(steps: [Visualizer.Step], motion: Visualizer.Scene,
+                              progress: ParallaxProgress, window: ParallaxInterval<Double>) -> some View {
+        VStack(spacing: 14) {
+            switch panel {
+            case .transforms:
+                VStack(spacing: 12) {
+                    ForEach(steps, id: \.object) { step in
+                        SceneButton(object: step.object, selection: $selectedTransform) {
+                            TransformRow(step: step)
+                        }
+                    }
                 }
+            case .curves:
+                CurvePanel(progress: progress, window: window, motion: motion, selection: $selectedCurve)
             }
-            .padding(.vertical, 6)
-        case .curves:
-            CurvePanel(progress: progress, window: window, selection: $curve)
+            Label("Tap a row to label its object.", systemImage: "hand.tap")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
     }
 
-    private func scenePanel(range: ClosedRange<Double>, progress: ParallaxProgress) -> some View {
+    private func scenePanel(range: ClosedRange<Double>, motion: Visualizer.Scene) -> some View {
         VStack(spacing: 14) {
             HStack {
                 Label("Parallaxer", systemImage: "square.3.layers.3d")
@@ -116,7 +121,7 @@ struct VisualizerView: View {
             }
 
             VStack(spacing: 0) {
-                SunsetView(progress: progress)
+                SunsetView(motion: motion, highlighted: panel == .curves ? selectedCurve : selectedTransform)
                 HStack(spacing: 14) {
                     if let fixedInput = fixedInput {
                         Label("Fixed input", systemImage: "lock.fill")
@@ -143,13 +148,40 @@ struct VisualizerView: View {
     }
 }
 
+/// Select a label without changing the input or any of the other objects.
+struct SceneButton<Content: View>: View {
+    let object: SceneObject
+    @Binding var selection: SceneObject?
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        let selected = selection == object
+        Button {
+            selection = selected ? nil : object
+        } label: {
+            HStack(spacing: 10) {
+                SceneIcon(object: object)
+                content()
+            }
+            .frame(minHeight: 48)
+            .padding(.horizontal, 8)
+            .background(selected ? object.color.opacity(0.12) : .clear,
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(selected ? "Hides the label" : "Labels the \(object.rawValue.lowercased()) in the landscape")
+    }
+}
+
 struct TransformRow: View {
     let step: Visualizer.Step
 
     var body: some View {
         let progress = step.transform.progress
-        let color = (0...1).contains(progress.position) ? Color.lavender : Color.peach
-        VStack(spacing: 7) {
+        let color = step.object.color
+        VStack(spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(step.title).font(.headline)
                 Text(step.detail).font(.subheadline).foregroundStyle(.secondary)

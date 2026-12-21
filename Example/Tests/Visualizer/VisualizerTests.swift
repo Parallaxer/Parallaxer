@@ -67,6 +67,46 @@ final class VisualizerTests: XCTestCase {
         }
     }
 
+    func testTransformObjectsUseTheirOwnReadouts() throws {
+        let demo = try XCTUnwrap(Visualizer.interactive)
+        let steps = demo.steps(for: 35)
+        XCTAssertEqual(steps.map(\.object), [.sun, .peaks, .birds, .pines, .stars])
+        let scene = Visualizer.Scene(steps: steps)
+        for step in steps {
+            XCTAssertEqual(scene[step.object], step.transform.progress)
+        }
+        let start = Visualizer.Scene(steps: demo.steps(for: 0))
+        XCTAssertEqual(start[.birds].position, -0.5)
+        XCTAssertEqual(start[.pines].position, 0)
+        XCTAssertEqual(start[.clouds], scene[.clouds])
+    }
+
+    func testSceneAtTheWrapBoundary() {
+        let scene = Visualizer.Scene(window: ParallaxProgress(position: 1))
+        XCTAssertEqual(Visualizer.Curve.allCases.map(\.object), [.birds, .sun, .peaks, .pines, .stars])
+        XCTAssertEqual(scene[.clouds].position, 1)
+        XCTAssertEqual(scene[.birds].position, 0)
+        XCTAssertEqual(scene[.sun].position, 1)
+        XCTAssertEqual(scene[.peaks].position, 0)
+        XCTAssertEqual(scene[.pines].position, 1)
+        XCTAssertEqual(scene[.stars].position, 1)
+    }
+
+    func testObjectAnchorsStayOnScreenAcrossBothPanels() throws {
+        let demo = try XCTUnwrap(Visualizer.interactive)
+        let canvas = CGRect(x: 0, y: 0, width: 360, height: 200)
+        for input in 0...100 {
+            let steps = demo.steps(for: Double(input))
+            let local = try XCTUnwrap(steps.first).transform.progress.window(demo.window)
+            for scene in [Visualizer.Scene(steps: steps), Visualizer.Scene(window: local)] {
+                let layout = SunsetLayout(scene)
+                for object in SceneObject.allCases {
+                    XCTAssertTrue(canvas.contains(layout.anchor(for: object)), "\(object) at \(input)")
+                }
+            }
+        }
+    }
+
     func testRepeatedAndReversedInputsKeepTheSameRows() throws {
         let visualizer = try XCTUnwrap(Visualizer.interactive)
         let initial = visualizer.steps(for: 25)
