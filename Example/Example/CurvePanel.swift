@@ -2,56 +2,88 @@ import Parallaxer
 import SwiftUI
 
 struct CurvePanel: View {
-    let progress: ParallaxProgress
     let window: ParallaxInterval<Double>
     let motion: Visualizer.Scene
     @Binding var selection: SceneObject?
     @Environment(\.dynamicTypeSize) private var textSize
-    @ScaledMetric(relativeTo: .headline) private var nameWidth: CGFloat = 96
-    @ScaledMetric(relativeTo: .subheadline) private var readoutWidth: CGFloat = 70
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @ScaledMetric(relativeTo: .headline) private var nameWidth: CGFloat = 98
+
+    private var stacked: Bool { textSize >= .xxLarge }
 
     var body: some View {
-        VStack(spacing: 6) {
-            SceneButton(object: .clouds, selection: $selection) {
-                Text("Window").font(.headline)
-                Text("\(percent(window.from)) → \(percent(window.to))")
-                    .foregroundStyle(.secondary)
+        VStack(spacing: verticalSize == .compact ? 2 : 6) {
+            SceneButton(object: .sun, selection: $selection) {
+                SceneIcon(object: .sun)
+                let readout = Text(percent(motion[.sun].position))
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(SceneObject.sun.color)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Shared window").font(.headline)
+                    Text("\(percent(window.from)) → \(percent(window.to))")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    if stacked { readout }
+                }
                 Spacer(minLength: 0)
-                Text(percent(motion[.clouds].position))
-                    .foregroundStyle(SceneObject.clouds.color)
+                if !stacked { readout }
             }
-            .font(.subheadline.monospacedDigit())
+            .background(SceneObject.sun.color.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
+            .accessibilityLabel("Shared window, \(percent(window.from)) to \(percent(window.to)), Sun")
+            .accessibilityValue(percent(motion[.sun].position))
+
+            scale
 
             ForEach(Visualizer.Curve.allCases, id: \.self) { curve in
                 let output = motion[curve.object]
-                let color = curve.object.color
+                let readout = percent(output.position)
                 SceneButton(object: curve.object, selection: $selection) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(curve.rawValue)
-                            .font(.headline)
-                        Text(curve.object.rawValue)
-                            .font(.caption)
-                            .foregroundStyle(color)
+                    let title = VStack(alignment: .leading, spacing: 1) {
+                        Text(curve.rawValue).font(.headline)
+                        Text(readout)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(curve.object.color)
                     }
-                    .frame(minWidth: textSize.isAccessibilitySize ? nil : nameWidth, alignment: .leading)
-                    Spacer(minLength: 0)
-                    if !textSize.isAccessibilitySize {
-                        CurvePlot(curve: curve, window: window, input: progress, output: output)
-                            .frame(maxWidth: 132)
-                            .foregroundStyle(color)
+                    let track = CurveTrack(object: curve.object, output: output)
+                    if stacked {
+                        VStack(alignment: .leading) {
+                            title
+                            track
+                        }
+                    } else {
+                        title.frame(width: nameWidth, alignment: .leading)
+                        track
                     }
-                    Text(percent(output.position))
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(color)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(width: textSize.isAccessibilitySize ? nil : readoutWidth, alignment: .trailing)
                 }
-                .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityLabel("\(curve.rawValue), \(curve.object.rawValue)")
-                .accessibilityValue(percent(output.position))
+                .accessibilityValue(readout)
             }
         }
+    }
+
+    private var scale: some View {
+        HStack(spacing: 10) {
+            if !stacked {
+                Text("Output").frame(width: nameWidth, alignment: .leading)
+            }
+            GeometryReader { geometry in
+                let width = geometry.size.width
+                ForEach([-50, 0, 100, 150], id: \.self) { tick in
+                    Text("\(tick)%")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: max(0, (width - 36) / 4 - 2))
+                        .position(x: CurveTrack.center(for: Double(tick) / 100, width: width),
+                                  y: geometry.size.height / 2)
+                }
+            }
+            .frame(height: 20)
+        }
+        .font(.caption.monospacedDigit())
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .foregroundStyle(.white.opacity(0.64))
+        .padding(.horizontal, 8)
+        .accessibilityHidden(true)
     }
 
     private func percent(_ position: Double) -> String {
@@ -59,55 +91,46 @@ struct CurvePanel: View {
     }
 }
 
-private struct CurvePlot: View {
-    let curve: Visualizer.Curve
-    let window: ParallaxInterval<Double>
-    let input: ParallaxProgress
+struct CurveTrack: View {
+    let object: SceneObject
     let output: ParallaxProgress
+
+    // Reserve room for the icon at both ends. Reverse spans the full −50%…150%.
+    static func center(for position: Double, width: CGFloat) -> CGFloat {
+        let travel = max(0, width - 36)
+        return width / 2 + CGFloat(position - 0.5) * travel / 2
+    }
 
     var body: some View {
         GeometryReader { geometry in
-            let size = geometry.size
-            let point = Self.point(input, output, in: size)
-            Trace(curve: curve, window: window, size: size)
-            Circle().frame(width: 8, height: 8).position(point)
-        }
-        .frame(height: 40)
-        .accessibilityHidden(true)
-    }
-
-    // All plots share a vertical scale of −50%…150% so Reverse can extrapolate.
-    private static func point(_ input: ParallaxProgress, _ output: ParallaxProgress,
-                              in size: CGSize) -> CGPoint {
-        CGPoint(x: input.value(from: 0, to: size.width),
-                y: output.value(from: size.height * 0.75, to: size.height * 0.25))
-    }
-
-    // Keep the trace independent of the slider. Only the marker follows the input.
-    private struct Trace: View {
-        let curve: Visualizer.Curve
-        let window: ParallaxInterval<Double>
-        let size: CGSize
-
-        var body: some View {
-            path.stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .opacity(0.75)
-        }
-
-        private var path: Path {
-            var path = Path()
-            for index in 0...96 {
-                let input = ParallaxProgress(position: Double(index) / 96)
-                let output = curve.apply(to: input.window(window))
-                let point = CurvePlot.point(input, output, in: size)
-                // Never connect the two sides of a wrap discontinuity.
-                if index == 0 || (curve == .wrap && output.position == 0) {
-                    path.move(to: point)
-                } else {
-                    path.addLine(to: point)
-                }
+            let width = geometry.size.width
+            let y = geometry.size.height / 2
+            let start = Self.center(for: 0, width: width)
+            let end = Self.center(for: 1, width: width)
+            Path { path in
+                path.move(to: CGPoint(x: Self.center(for: -0.5, width: width), y: y))
+                path.addLine(to: CGPoint(x: start, y: y))
+                path.move(to: CGPoint(x: end, y: y))
+                path.addLine(to: CGPoint(x: Self.center(for: 1.5, width: width), y: y))
             }
-            return path
+            .stroke(.white.opacity(0.25), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
+            Capsule()
+                .fill(object.color.opacity(0.42))
+                .frame(width: end - start, height: 3)
+                .position(x: width / 2, y: y)
+            ForEach([0, 1], id: \.self) { tick in
+                Capsule()
+                    .fill(object.color.opacity(0.8))
+                    .frame(width: 2, height: 9)
+                    .position(x: tick == 0 ? start : end, y: y)
+            }
+            SceneIcon(object: object)
+                .clipShape(Circle())
+                .background(Color(rgb: 0x191828), in: Circle())
+                .overlay(Circle().strokeBorder(object.color.opacity(0.45)))
+                .position(x: Self.center(for: output.position, width: width), y: y)
         }
+        .frame(height: 36)
+        .accessibilityHidden(true)
     }
 }

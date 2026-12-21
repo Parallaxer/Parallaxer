@@ -38,8 +38,8 @@ struct VisualizerView: View {
                     Text("Curves").tag(Panel.curves)
                 }
                 .pickerStyle(.segmented)
-                let rows = operatorRows(steps: steps, motion: motion, progress: progress, window: visualizer.window)
-                let controls = VStack(spacing: 12) {
+                let rows = operatorRows(steps: steps, motion: motion, window: visualizer.window)
+                let controls = VStack(spacing: verticalSize == .compact ? 8 : 12) {
                     picker
                     ScrollView { rows }
                 }
@@ -77,19 +77,20 @@ struct VisualizerView: View {
     }
 
     private func operatorRows(steps: [Visualizer.Step], motion: Visualizer.Scene,
-                              progress: ParallaxProgress, window: ParallaxInterval<Double>) -> some View {
-        VStack(spacing: 14) {
+                              window: ParallaxInterval<Double>) -> some View {
+        VStack(spacing: verticalSize == .compact ? 4 : 14) {
             switch panel {
             case .transforms:
                 VStack(spacing: 12) {
                     ForEach(steps, id: \.object) { step in
                         SceneButton(object: step.object, selection: $selectedTransform) {
+                            SceneIcon(object: step.object)
                             TransformRow(step: step)
                         }
                     }
                 }
             case .curves:
-                CurvePanel(progress: progress, window: window, motion: motion, selection: $selectedCurve)
+                CurvePanel(window: window, motion: motion, selection: $selectedCurve)
             }
             Label("Tap a row to label its object.", systemImage: "hand.tap")
                 .font(.footnote)
@@ -154,6 +155,7 @@ struct SceneButton<Content: View>: View {
     let object: SceneObject
     @Binding var selection: SceneObject?
     @ViewBuilder let content: () -> Content
+    @Environment(\.verticalSizeClass) private var verticalSize
 
     var body: some View {
         let selected = selection == object
@@ -161,10 +163,9 @@ struct SceneButton<Content: View>: View {
             selection = selected ? nil : object
         } label: {
             HStack(spacing: 10) {
-                SceneIcon(object: object)
                 content()
             }
-            .frame(minHeight: 48)
+            .frame(minHeight: verticalSize == .compact ? 44 : 48)
             .padding(.horizontal, 8)
             .background(selected ? object.color.opacity(0.12) : .clear,
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))

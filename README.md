@@ -37,25 +37,29 @@ open Example.xcworkspace
 Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try the SwiftUI previews.
 
 - **Interactive** starts at 35 on the **Transforms** tab. Tap **Oscillate** and drag from 0 to 100 to see three complete wingbeats. Oscillate uses the full normalized input, so the wings keep moving even when Clamp reaches a limit. The reset button returns to 35.
-- **Curves** applies each curve independently to the same 25%–75% progress window. At input 75, Wrap starts a new wingbeat, Mirror turns the sun back from its highest point and Reverse reaches 0%. Ease In Out and the custom square curve clamp before mapping.
+- **Curves** moves five icons along matching tracks. The shared window maps inputs 25 through 75 to 0% through 100%. Drag past 75 and watch the cloud wrap to the start, the bird turn back and the peaks move past 0%. Ease In Out and Custom p² stay at 100% because both clamp their input first.
 - **Fixed input** uses 7 on a scale from 0 to 10. Compare it with 70 in the interactive preview. Both produce the same positions.
 
 Press **⌘R** to run the interactive example on iOS 15 or later. If the canvas reports “New build system required” after updating an open project, close and reopen `Example.xcworkspace`.
 
-The slider pans the camera across the entire scene. Every layer moves in the same direction, with the foreground pines traveling twice as far as the wooded hills and the mountains moving more slowly still. Switching tabs keeps the camera in place.
+The slider pans the camera across the entire scene. The foreground pines travel twice as far as the wooded hills, and the mountains move more slowly still. Switching tabs keeps the camera in place.
 
 Each row shares a color and icon with its object. Tap a row to label the effect it controls. Tap again to hide the label.
 
 | Scene effect | Transforms | Curves |
 | --- | --- | --- |
-| Gold sun height | Normalize | Mirror |
+| Gold sun height | Normalize | Shared window |
 | Light on the coral peaks | Relate | Reverse |
-| Blue birds' wingbeat | Oscillate × 3 | Wrap |
+| Blue birds' wingbeat | Oscillate × 3 | Mirror |
 | Light on the mint pines | Clamp | Ease In Out |
 | Violet star glow | Focus | Custom p² |
-| Pink cloud cover | Constant | Window |
+| Pink cloud drift | Camera only | Wrap |
 
-On **Transforms**, Focus brightens the stars between 25 and 75. The glow stays within its visual limits while the readout shows values below 0% and above 100%. Clamp limits the light on the pines as the trees continue past the hills. [SunsetView.swift](Example/Example/SunsetView.swift) uses normalized input for camera travel and the outputs from [Visualizer.swift](Example/Example/Visualizer.swift) for each object's effect. [CurvePanel.swift](Example/Example/CurvePanel.swift) plots input horizontally and output vertically.
+On **Transforms**, Focus brightens the stars between 25 and 75. The glow stays within its visual limits while the readout shows values below 0% and above 100%. Clamp limits the light on the pines as the trees continue past the hills.
+
+On **Curves**, the sun rises steadily as the input increases. Mirror reverses the wing stroke at 25 and 75. The clouds repeat so the sky stays continuous each time Wrap resets. The solid section of each [track](Example/Example/CurvePanel.swift) spans 0% to 100%. The dotted extensions show where Reverse can travel outside that range.
+
+[SunsetView.swift](Example/Example/SunsetView.swift) uses normalized input for camera travel and the outputs from [Visualizer.swift](Example/Example/Visualizer.swift) for each object's effect.
 
 ## Overview
 

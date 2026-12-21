@@ -22,10 +22,11 @@ struct SunsetLayout {
     let flock: CGPoint
     let trees: CGFloat
     let sparkle: CGFloat
+    let cloudLayerX: CGFloat
     let cloud: CGPoint
     let peakLight: Double
     let pineLight: Double
-    let cloudCover: Double
+    static let cloudSpacing: CGFloat = 180
     let wingLift: CGFloat
 
     init(camera: ParallaxProgress, motion: Visualizer.Scene) {
@@ -35,16 +36,17 @@ struct SunsetLayout {
         hills = 33 * pan
         flock = CGPoint(x: 119 + 22 * pan, y: 42)
         ridge = 14 * pan
-        cloud = CGPoint(x: 68 + 8 * pan, y: 24)
+        cloudLayerX = 68 + 8 * pan
         sun = CGPoint(x: 206 + 4 * pan, y: motion[.sun].value(from: 85, to: 68))
 
-        // The lighting ranges allow Reverse and Window to extrapolate from −50% to 150%.
+        // Identical neighbors take over when Wrap starts a new cycle.
+        let drift = motion[.clouds].value(from: 0, to: Self.cloudSpacing)
+        cloud = CGPoint(x: cloudLayerX + drift, y: 24)
         peakLight = motion[.peaks].value(from: 0.4, to: 0.8)
         pineLight = motion[.pines].value(from: 0.25, to: 1)
-        cloudCover = motion[.clouds].value(from: 0.5, to: 0.82)
         // Focus can extrapolate in the readout. Keep the visible star size bounded.
         sparkle = motion[.stars].morph(with: .clampToUnitInterval).value(from: 1.6, to: 5)
-        wingLift = motion.wingbeat.value(from: 5, to: -3)
+        wingLift = motion[.birds].value(from: 5, to: -3)
     }
 
     func anchor(for object: SceneObject) -> CGPoint {
@@ -54,7 +56,7 @@ struct SunsetLayout {
         case .birds: return CGPoint(x: flock.x, y: flock.y + 7)
         case .pines: return CGPoint(x: 96 + trees, y: 133)
         case .stars: return CGPoint(x: brightStar.x + 8, y: brightStar.y)
-        case .clouds: return CGPoint(x: cloud.x, y: cloud.y + 4)
+        case .clouds: return cloud
         }
     }
 
@@ -114,7 +116,7 @@ struct SunsetView: View {
         }
         star(in: context, center: layout.brightStar, size: layout.sparkle)
         var mist = context
-        mist.opacity = layout.cloudCover
+        mist.opacity = 0.66
         clouds(in: mist, center: layout.cloud)
         context.fill(Path(ellipseIn: CGRect(x: center.x - 26, y: center.y - 26, width: 52, height: 52)),
                      with: .linearGradient(Gradient(colors: [Color(rgb: 0xFFF7C4), SceneObject.sun.color]),
@@ -153,13 +155,13 @@ struct SunsetView: View {
     }
 
     private func clouds(in context: GraphicsContext, center: CGPoint) {
-        for (dx, dy) in [(0, 0), (205, 12)] {
+        var shape = Path()
+        for (x, y, w, h) in [(-26, -1, 52, 4), (-15, -4, 28, 7), (-8, -7, 16, 9), (8, 6, 22, 1)] {
+            shape.addEllipse(in: CGRect(x: x, y: y, width: w, height: h))
+        }
+        for dx in [-SunsetLayout.cloudSpacing, 0, SunsetLayout.cloudSpacing] {
             var cloud = context
-            cloud.translateBy(x: center.x + CGFloat(dx), y: center.y + CGFloat(dy))
-            var shape = Path()
-            for (x, y, w, h) in [(-26, -1, 52, 4), (-15, -4, 28, 7), (-8, -7, 16, 9), (8, 6, 22, 1)] {
-                shape.addEllipse(in: CGRect(x: x, y: y, width: w, height: h))
-            }
+            cloud.translateBy(x: center.x + dx, y: center.y)
             cloud.fill(shape, with: .linearGradient(
                 Gradient(colors: [SceneObject.clouds.color, SceneObject.clouds.color.opacity(0.3)]),
                 startPoint: CGPoint(x: 0, y: -7), endPoint: CGPoint(x: 0, y: 6)))
@@ -206,11 +208,11 @@ struct SunsetView: View {
     private func label(_ object: SceneObject, at anchor: CGPoint, in context: GraphicsContext) {
         let color = object.color
         let center: CGPoint
-        if object == .stars {
-            // Leave the flock visible below the star throughout the pan.
-            center = CGPoint(x: anchor.x + 64, y: anchor.y)
+        if object == .stars || object == .clouds {
+            // Leave the flock visible below the sky labels throughout the pan.
+            center = CGPoint(x: min(307, anchor.x + 72), y: anchor.y)
         } else {
-            let below = object == .birds || object == .clouds
+            let below = object == .birds
             center = CGPoint(x: min(307, max(53, anchor.x)), y: anchor.y + (below ? 29 : -28))
         }
         var leader = Path()
@@ -292,6 +294,7 @@ struct SceneIcon: View {
                 .stroke(style: StrokeStyle(lineWidth: 2, lineJoin: .round))
             }
         }
+        .font(.system(size: 17))
         .frame(width: 20, height: 20)
         .foregroundStyle(object.color)
         .frame(width: 32, height: 32)

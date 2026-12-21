@@ -15,7 +15,8 @@
 - Support fixed settings and temporary interval unavailability in RxSwift and Combine.
 - Add progress windows, direct interpolation, unit intervals and explicit wrap, mirror and reverse curves.
 - Rewrite the iOS demo in SwiftUI and replace the two playground pages with interactive and fixed-input previews in [VisualizerView.swift](Example/Example/VisualizerView.swift).
-- Add a Curves preview and tab to compare Wrap, Mirror, Reverse, Ease In Out and a custom curve on a shared progress window. Each operator drives a matching color-coded object. Tap a row to label it in the scene.
+- Add a Curves preview and tab with a shared progress window and five matching tracks for Wrap, Mirror, Reverse, Ease In Out and a custom curve. Tap a row to label its color-coded object in the scene.
+- Use Mirror for the wing stroke and Wrap for repeating clouds on Curves. The sun rises steadily with the shared window.
 - Use Oscillate for three full wingbeats across the slider and Focus for the star glow in the middle half of the range.
 
 ### Bug Fixes

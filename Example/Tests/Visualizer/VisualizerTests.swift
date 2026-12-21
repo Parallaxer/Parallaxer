@@ -83,9 +83,9 @@ final class VisualizerTests: XCTestCase {
 
     func testSceneAtTheWrapBoundary() {
         let scene = Visualizer.Scene(window: ParallaxProgress(position: 1))
-        XCTAssertEqual(Visualizer.Curve.allCases.map(\.object), [.birds, .sun, .peaks, .pines, .stars])
-        XCTAssertEqual(scene[.clouds].position, 1)
-        XCTAssertEqual(scene[.birds].position, 0)
+        XCTAssertEqual(Visualizer.Curve.allCases.map(\.object), [.clouds, .birds, .peaks, .pines, .stars])
+        XCTAssertEqual(scene[.clouds].position, 0)
+        XCTAssertEqual(scene[.birds].position, 1)
         XCTAssertEqual(scene[.sun].position, 1)
         XCTAssertEqual(scene[.peaks].position, 0)
         XCTAssertEqual(scene[.pines].position, 1)
@@ -102,7 +102,7 @@ final class VisualizerTests: XCTestCase {
 
     func testPanKeepsDepthOrderAndNeverStallsOnEitherTab() throws {
         func positions(_ layout: SunsetLayout) -> [CGFloat] {
-            [layout.sun.x, layout.cloud.x, layout.ridge, layout.flock.x, layout.hills, layout.trees]
+            [layout.sun.x, layout.cloudLayerX, layout.ridge, layout.flock.x, layout.hills, layout.trees]
         }
         var previous = positions(try layouts(at: 0).transforms)
         var previousInput = 0
@@ -153,14 +153,35 @@ final class VisualizerTests: XCTestCase {
         }
     }
 
-    func testBirdsFinishEachWingbeatWithoutJumpingAtWrap() throws {
+    func testMirrorTurnsTheWingsWhileTheSunKeepsRising() throws {
+        var previous = try layouts(at: 0).curves.sun.y
+        for input in 1...100 {
+            let height = try layouts(at: Double(input)).curves.sun.y
+            XCTAssertLessThan(height, previous)
+            previous = height
+        }
+        for (input, lift) in [(0.0, 1.0), (25, 5), (50, 1), (75, -3), (100, 1)] {
+            XCTAssertEqual(try layouts(at: input).curves.wingLift, CGFloat(lift))
+        }
+    }
+
+    func testAdjacentCloudsMeetAtEachWrap() throws {
         for seam in [25.0, 75.0] {
             let before = try layouts(at: seam - 0.01).curves
-            let after = try layouts(at: seam + 0.01).curves
-            XCTAssertEqual(before.wingLift, after.wingLift, accuracy: 0.001)
-            XCTAssertEqual(before.flock.x, after.flock.x, accuracy: 0.01)
+            let after = try layouts(at: seam).curves
+            XCTAssertEqual(after.cloud.x, after.cloudLayerX)
+            XCTAssertEqual(before.cloud.x, after.cloud.x + SunsetLayout.cloudSpacing, accuracy: 0.05)
         }
-        XCTAssertGreaterThan(try layouts(at: 25).curves.wingLift, try layouts(at: 50).curves.wingLift)
+        let transforms = try layouts(at: 50).transforms
+        XCTAssertEqual(transforms.cloud.x, transforms.cloudLayerX)
+    }
+
+    @MainActor
+    func testTracksShareOneScaleIncludingReverseOutsideTheWindow() {
+        let centers = [-0.5, 0, 0.5, 1, 1.5].map { CurveTrack.center(for: $0, width: 236) }
+        XCTAssertEqual(centers, [18, 68, 118, 168, 218])
+        XCTAssertEqual(CurveTrack.center(for: 1.5, width: 20), 10)
+        XCTAssertEqual(CurveTrack.center(for: -0.5, width: 0), 0)
     }
 
     func testObjectAnchorsStayOnScreenAcrossBothPanels() throws {

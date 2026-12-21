@@ -16,7 +16,7 @@ enum SceneObject: String, CaseIterable {
         case .birds: return "Wingbeat"
         case .pines: return "Pine light"
         case .stars: return "Star glow"
-        case .clouds: return "Cloud cover"
+        case .clouds: return "Cloud drift"
         }
     }
 }
@@ -73,8 +73,8 @@ struct Visualizer {
 
         var object: SceneObject {
             switch self {
-            case .wrap: return .birds
-            case .mirror: return .sun
+            case .wrap: return .clouds
+            case .mirror: return .birds
             case .reverse: return .peaks
             case .easeInOut: return .pines
             case .custom: return .stars
@@ -114,22 +114,13 @@ struct Visualizer {
     /// Local effects share the readouts' progress. Camera travel is independent.
     struct Scene {
         private let outputs: [SceneObject: ParallaxProgress]
-        private let usesWrappedPhase: Bool
-
-        // Oscillate already describes wing lift. Wrap describes the phase of one beat.
-        var wingbeat: ParallaxProgress {
-            let birds = self[.birds]
-            return usesWrappedPhase ? birds.morph(with: .oscillate(numberOfTimes: 1)) : birds
-        }
 
         init(steps: [Step]) {
-            usesWrappedPhase = false
             outputs = Dictionary(uniqueKeysWithValues: steps.map { ($0.object, $0.transform.progress) })
         }
 
         init(window: ParallaxProgress) {
-            usesWrappedPhase = true
-            var outputs: [SceneObject: ParallaxProgress] = [.clouds: window]
+            var outputs: [SceneObject: ParallaxProgress] = [.sun: window]
             for curve in Curve.allCases {
                 outputs[curve.object] = curve.apply(to: window)
             }
@@ -137,8 +128,8 @@ struct Visualizer {
         }
 
         subscript(_ object: SceneObject) -> ParallaxProgress {
-            // Cloud cover on Transforms stays at its midpoint.
-            outputs[object] ?? ParallaxProgress(position: 0.5)
+            // On Transforms, clouds move with the camera alone.
+            outputs[object] ?? ParallaxProgress(position: 0)
         }
     }
 }
