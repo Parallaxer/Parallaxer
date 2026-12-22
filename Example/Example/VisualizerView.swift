@@ -48,7 +48,7 @@ struct VisualizerView: View {
                 GeometryReader { space in
                     // A compact window can still be too narrow for two columns.
                     if verticalSize == .compact && space.size.width >= 560 && !textSize.isAccessibilitySize {
-                        HStack(spacing: 32) {
+                        HStack(alignment: .top, spacing: 32) {
                             scene
                             controls
                         }

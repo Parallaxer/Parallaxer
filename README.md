@@ -1,197 +1,204 @@
 # Parallaxer
 
-Map a changing value to coordinated effects in Swift. One scroll offset can control a toolbar's height, a backdrop's position and a title's opacity.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo/sunset.png">
+  <img src="docs/demo/sunset.webp" alt="The SwiftUI demo pans across a mountain lake as the slider moves from 0 to 100 and back. Five tracks follow the sun, peaks, stars, pines and birds.">
+</picture>
 
-**Upgrading to 5.0.0** — Interval construction is now failable. Parallaxer 5 removes `ParallaxError` and the RxSwift and Combine interval factories. [Migrate your calls](docs/migration/failable-intervals.md) and rebuild dependents.
+**Turn one gesture into coordinated motion in Swift.** The pines glide past the hills, the stars fade and the birds beat their wings three times. Drag back to reverse it all.
+
+[**Download the demo**](https://github.com/Parallaxer/Parallaxer/archive/refs/heads/main.zip) and unzip it. Open [Example/Example.xcodeproj](Example/Example.xcodeproj) in Xcode 15.4+, choose the **Example** scheme and an iOS 15+ simulator, then press **⌘R**. Tap **Oscillate** to follow the birds.
 
 ## Install with Swift Package Manager
 
-In Xcode, choose **File → Add Package Dependencies**, enter `https://github.com/Parallaxer/Parallaxer.git` and select version **5.0.0**. Add `Parallaxer` to the target and select the adapters it uses. Import each selected module in the files that use it.
+In Xcode, choose **File → Add Package Dependencies** and paste this URL.
 
-| Product and module | Use |
-| --- | --- |
-| `Parallaxer` | Intervals, transforms, progress and curves |
-| `ParallaxerRxSwift` | RxSwift operators |
-| `ParallaxerCombine` | Combine operators |
-| `ParallaxerSwiftUI` | SwiftUI modifier |
+```text
+https://github.com/Parallaxer/Parallaxer.git
+```
 
-The package requires Swift tools 5.9 and supports iOS 13 and macOS 10.15 or later. SwiftPM resolves RxSwift 6.9 or later in the 6.x series. Only the RxSwift adapter links it.
+Choose **5.0.0** and add **Parallaxer** to your target.
 
-For a Swift package, add this entry to the package dependencies in `Package.swift`.
+<details>
+<summary>Package.swift and optional products</summary>
+
+In `Package.swift`, add this entry to the package’s `dependencies` array.
 
 ```swift
 .package(url: "https://github.com/Parallaxer/Parallaxer.git", from: "5.0.0")
 ```
 
-For example, a target using Combine needs these products in its dependencies.
+Then add the product to your target’s `dependencies` array.
 
 ```swift
-.product(name: "Parallaxer", package: "Parallaxer"),
-.product(name: "ParallaxerCombine", package: "Parallaxer")
+.product(name: "Parallaxer", package: "Parallaxer")
 ```
 
-## Run the SwiftUI demo and previews
+Add and import any adapters you need.
 
-Open [Example.xcodeproj](Example/Example.xcodeproj) in Xcode 15.4 or later. The project uses the local package from the repository root. Xcode resolves the test dependencies automatically.
+- `ParallaxerSwiftUI` evaluates a mapping as SwiftUI animates its input.
+- `ParallaxerCombine` maps Combine publishers.
+- `ParallaxerRxSwift` maps RxSwift observables. Only this product links RxSwift (6.9 or later in the 6.x series).
 
-Choose the **Example** scheme and an iOS simulator. Open [VisualizerView.swift](Example/Example/VisualizerView.swift) and show the canvas to try the SwiftUI previews.
+</details>
 
-- **Interactive** starts at 35 on the **Transforms** tab. Tap **Oscillate** and drag from 0 to 100 to see three complete wingbeats. Oscillate uses the full normalized input, so the wings keep moving even when Clamp reaches a limit. The reset button returns to 35.
-- **Curves** moves five icons along matching tracks. The shared window maps inputs 25 through 75 to 0% through 100%. Drag past 75 and watch the cloud wrap to the start, the bird turn back and the peaks move past 0%. Ease In Out stays at 100% and Custom fade stays at 0%.
-- **Fixed input** uses 7 on a scale from 0 to 10. Compare it with 70 in the interactive preview. Both produce the same positions.
+Swift tools 5.9 · iOS 13+ · macOS 10.15+ · [Migrating to 5.0](docs/migration/failable-intervals.md)
 
-Press **⌘R** to run the demo on iOS 15 or later, or **⌘U** to run its hosted tests. Run `swift test` from the repository root for the package tests.
+## Build the sunset
 
-The slider pans the camera across the entire scene. The foreground pines travel twice as far as the wooded hills, and the mountains move more slowly still. Switching tabs keeps the camera in place.
+### 1. Pan two layers
 
-Each row shares a color and icon with its object. Tap a row to label the effect it controls. Tap again to hide the label.
-
-| Scene effect | Transforms | Curves |
-| --- | --- | --- |
-| Gold sun height | Normalize | Shared window |
-| Light on the coral peaks | Relate | Reverse |
-| Blue birds' wingbeat | Oscillate × 3 | Mirror |
-| Light on the mint pines | Clamp | Ease In Out |
-| Violet star glow | Focus | Custom fade |
-| Pink cloud drift | Camera only | Wrap |
-
-On **Transforms**, Focus measures daylight and the stars fade linearly as the sun rises from input 25 to 75. The Focus readout still shows values below 0% and above 100%. Clamp limits the light on the pines as the trees continue past the hills.
-
-On **Curves**, Custom fade shows the remaining starlight as `(1 − p)²`, where `p` is the window progress clamped to 0…1. At input 50 the stars have 50% opacity on Transforms and 25% on Curves.
-
-Mirror reverses the wing stroke at 25 and 75. The clouds repeat so the sky stays continuous each time Wrap resets. The solid section of each [track](Example/Example/CurvePanel.swift) spans 0% to 100%. The dotted extensions show where Reverse can travel outside that range.
-
-[SunsetView.swift](Example/Example/SunsetView.swift) uses normalized input for camera travel and the outputs from [Visualizer.swift](Example/Example/Visualizer.swift) for each object's effect.
-
-## Overview
-
-A `ParallaxTransform` combines a `ParallaxInterval` with a position. Position 0 marks the start and 1 marks the end. Positions outside that range extrapolate. For example, on a 12-mile journey, mile 6 gives position 0.5 and mile 15 gives 1.25.
-
-`ParallaxInterval(from:to:)` accepts endpoints in either direction and returns `nil` only when they compare equal. Remove `try` or `try?` and bind fixed bounds once. For floating-point inputs from 0 to 1, use the nonoptional `.unit`.
+As the slider moves from 0 to 1, the pines move left twice as far as the hills.
 
 ```swift
 import Parallaxer
 
-if let route = ParallaxInterval(from: 0.0, to: 12.0) {
-    for mile in [6.0, 15.0] {
-        let trip = ParallaxTransform(interval: route, parallaxValue: mile)
-        print(trip.position) // 0.5, then 1.25
+let pan = ParallaxProgress(
+    position: 0.25
+)
+let x = pan.value(from: 1.0, to: -1)
+
+let hills = 33 * x  // 16.5
+let pines = 66 * x  // 33.0
+```
+
+### 2. Add three wingbeats
+
+Reuse `pan`. As it moves from 0 to 1, the wings sweep from 5 to −3 and back three times.
+
+```swift
+let wingLift = pan.morph(
+    with: .oscillate(numberOfTimes: 3)
+).value(from: 5.0, to: -3)
+```
+
+### 3. Fade the stars
+
+Fade the stars from 25% to 75% of the drag. Clamp the window to keep opacity between 0 and 1.
+
+```swift
+if let dawn = ParallaxInterval(
+    from: 0.25, to: 0.75
+) {
+    let day = pan.window(dawn).morph(
+        with: .clampToUnitInterval
+    )
+    print(day.value(from: 1.0, to: 0))
+}
+```
+
+Change `position` to `0.5` for half opacity or `0.75` for a clear sky.
+
+<details>
+<summary>Drive the pan with a scroll offset</summary>
+
+Map the first 200 points of scrolling to the full pan. Equal endpoints return `nil`. Reversed endpoints work too.
+
+```swift
+import Parallaxer
+
+if let range = ParallaxInterval(from: 0.0, to: 200.0) {
+    let scroll = ParallaxTransform(interval: range, parallaxValue: 50.0)
+    let pan = scroll.progress.morph(with: .clampToUnitInterval)
+    print(pan.position)  // 0.25
+}
+```
+
+</details>
+
+<details>
+<summary>Try a slider and an animated flight in SwiftUI</summary>
+
+Add `ParallaxerSwiftUI` alongside `Parallaxer` and show `Flight()`. Drag the slider or tap **Fly**. The modifier evaluates the flight path at each intermediate position.
+
+```swift
+import Parallaxer
+import ParallaxerSwiftUI
+import SwiftUI
+
+struct Flight: View {
+    @State private var position = 0.0
+
+    var body: some View {
+        VStack(spacing: 32) {
+            Image(systemName: "paperplane.fill")
+                .parallaxEffect(progress: .init(position: position)) { plane, pan in
+                    let lift = pan.morph(with: .oscillate(numberOfTimes: 3))
+                    plane.offset(x: pan.value(from: -100, to: 100),
+                                 y: lift.value(from: 0, to: -24))
+                }
+            Slider(value: $position)
+            Button("Fly") {
+                withAnimation(.linear(duration: 3)) {
+                    position = position < 0.5 ? 1 : 0
+                }
+            }
+        }
+        .padding(32)
     }
 }
 ```
 
-Each operation returns a new transform.
+</details>
 
-- `relate(to:)` keeps the position and changes the destination interval. The destination can have a different value type.
-- `morph(with:)` applies a `PositionCurve` to the position and keeps the interval.
-- `focus(on:)` recomputes the position on a new interval in the original units. Scalars retain their value within floating-point precision. Points project onto the destination line.
+<details>
+<summary>Compare curves on the same input</summary>
 
-Call `parallaxValue()` to read the resulting value, or reuse the transform's `progress` to drive multiple outputs.
-
-## Usage
-
-### Mapping a scroll offset
-
-Take the content height, viewport height and adjusted insets from one layout snapshot. Check measurements and derived values for finiteness. Even subtracting two finite endpoints can overflow.
-
-Pass the vertical content offset as `offset` and the indicator height as `indicator`. Use the result as the indicator's center in viewport coordinates. Clamping keeps it visible during overscroll. An indicator that fits exactly stays centered. Hide it on `nil`, for example when there is no room to scroll.
+In the demo, choose **Curves** and drag past 75. The clouds wrap, the wings turn back and the stars stay dark.
 
 ```swift
-import CoreGraphics
 import Parallaxer
 
-func indicatorY(offset: CGFloat, content: CGFloat, height: CGFloat,
-                top: CGFloat, bottom: CGFloat, indicator: CGFloat) -> CGFloat? {
-    guard offset.isFinite, content.isFinite, height.isFinite,
-          top.isFinite, bottom.isFinite, indicator.isFinite,
-          height >= indicator, indicator >= 0 else { return nil }
-    let start = -top
-    let end = content - height + bottom
-    guard end > start, (end - start).isFinite,
-          let bounds = ParallaxInterval(from: start, to: end) else { return nil }
-    let progress = ParallaxTransform(interval: bounds, parallaxValue: offset).progress
-    guard progress.position.isFinite else { return nil }
-    let half = indicator / 2
-    let travel = height - indicator
-    return progress.morph(with: .clampToUnitInterval)
-        .value(from: half, to: half + travel)
+let pan = ParallaxProgress(position: 0.875)
+if let dawn = ParallaxInterval(from: 0.25, to: 0.75) {
+    let local = pan.window(dawn)                 // 1.25
+    let clouds = local.morph(with: .wrap)        // 0.25
+    let wings = local.morph(with: .mirror)       // 0.75
+    let stars = local.morph(with: .clampToUnitInterval)
+        .morph(with: .custom { p in (1 - p) * (1 - p) })
+    print(clouds.position, wings.position, stars.position)  // 0.25 0.75 0.0
 }
 ```
 
-### Composing motion
+</details>
 
-Use `progress.window(active)` to express progress within a `ParallaxInterval<Double>` in progress coordinates. A window from 0.25 to 0.75 maps the middle half of the motion to 0 through 1. Windows can nest or run backward and extrapolate by default.
+<details>
+<summary>Map a stream with Combine or RxSwift</summary>
 
-Apply curves in call order with `morph(with:)`. Clamp before easing to pin overscroll to the endpoints. Choose `.wrap` for repeating motion, `.mirror` for alternating travel and `.reverse` to invert progress. Use `value(from:to:)` to interpolate a scalar, point or custom `Parallaxable` value. Equal output endpoints produce a constant value.
+Reverse daylight to get star opacity. Both examples emit `1.0`, `0.5`, then `0.0`.
 
-In SwiftUI, `parallaxEffect(progress:content:)` evaluates the mapping at each intermediate position as SwiftUI animates the input.
-
-### Responding to changes with RxSwift or Combine
-
-Pass a fixed interval to `parallax(over:)` for one output per input. The same choice between a fixed setting and a stream applies to `parallaxRelate(to:)`, `parallaxMorph(with:)` and `parallaxFocus(on:)`.
-
-Dynamic operators subscribe to the setting first. They wait for both streams to emit, then recompute on changes to either using the latest pair. If both streams replay synchronously, each input uses the final synchronous setting. Publish bounds, focus and destinations from the same layout pass together in one snapshot.
-
-### Recovering when bounds disappear
-
-Use `map` to send optional intervals to `parallax(whenAvailable:)`. A delivered `nil` clears the old bounds. Filtering it out with `compactMap` leaves stale bounds in use. Once input arrives, each update during the gap yields `nil`. When bounds return, the operator reuses the latest input immediately.
-
-Both examples send the input 20 once. The live width changes produce positions `[0.2, nil, 0.1]`.
-
-```swift
-import Parallaxer
-import ParallaxerRxSwift
-import RxSwift
-
-let widths = PublishSubject<Double>()
-let bounds = widths.map { ParallaxInterval(from: 0.0, to: $0) }
-let subscription = Observable.just(20.0).parallax(whenAvailable: bounds)
-    .subscribe(onNext: { print($0?.position as Any) })
-[100.0, 0, 200].forEach(widths.onNext)
-subscription.dispose()
-```
+**Combine** · Add `ParallaxerCombine` to your target.
 
 ```swift
 import Combine
 import Parallaxer
 import ParallaxerCombine
 
-let sizes = PassthroughSubject<Double, Never>()
-let intervals = sizes.map { ParallaxInterval(from: 0.0, to: $0) }
-let token = Just(20.0).parallax(whenAvailable: intervals)
-    .sink { print($0?.position as Any) }
-[100.0, 0, 200].forEach(sizes.send)
-token.cancel()
+let token = [0.0, 0.5, 1.0].publisher
+    .parallax(over: .unit)
+    .parallaxMorph(with: .reverse)
+    .parallaxValue()
+    .sink { print($0) }
 ```
 
-Upstream errors still end the stream. Two infallible Combine publishers keep the failure type `Never`. Combine's usual demand rules apply. A `PassthroughSubject` can drop a `nil` sent without demand. If every invalidation matters, maintain demand or send a complete snapshot with each input.
-
-### Rejecting invalid configuration
-
-If invalid bounds must stop processing, define an error in your app. For example, a calibration file might require a finite, nonzero span.
+**RxSwift** · Add `ParallaxerRxSwift` to a target that uses RxSwift.
 
 ```swift
 import Parallaxer
+import ParallaxerRxSwift
+import RxSwift
 
-enum CalibrationError: Error { case invalidBounds(Double, Double) }
-
-func calibration(_ start: Double, _ end: Double) throws -> ParallaxInterval<Double> {
-    guard (end - start).isFinite,
-          let bounds = ParallaxInterval(from: start, to: end) else {
-        throw CalibrationError.invalidBounds(start, end)
-    }
-    return bounds
-}
+let subscription = Observable.from([0.0, 0.5, 1.0])
+    .parallax(over: .unit)
+    .parallaxMorph(with: .reverse)
+    .parallaxValue()
+    .subscribe(onNext: { print($0) })
 ```
 
-Use `ends.map { try calibration(0, $0) }` in RxSwift or `ends.tryMap { try calibration(0, $0) }` in Combine. Both terminate on the first invalid pair. Combine's `tryMap` changes the failure type to `Error`.
+For changing layouts, [handle missing bounds](docs/migration/failable-intervals.md) with `parallax(whenAvailable:)`.
 
-### [PhotoBook](https://github.com/Parallaxer/PhotoBook) example project
+</details>
 
-Check out [PhotoBook](https://github.com/Parallaxer/PhotoBook), an example project which showcases
-the Parallaxer framework.
+[Transforms](Example/Example/Visualizer.swift) · [Scene drawing](Example/Example/SunsetView.swift) · [SwiftUI previews](Example/Example/VisualizerView.swift) · [PhotoBook](https://github.com/Parallaxer/PhotoBook)
 
-## License
-
-Parallaxer is maintained by [Clifton Roberts](mailto:clifton.roberts@me.com) and released
-under the MIT license. See LICENSE for details.
+Maintained by [Clifton Roberts](mailto:clifton.roberts@me.com) · [MIT license](LICENSE.md)
